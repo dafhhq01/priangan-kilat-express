@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TarifZona extends Model
 {
@@ -10,4 +11,8 @@ class TarifZona extends Model
         'zona',
         'harga_per_kg'
     ];
+
+    public function pengubah(): BelongsTo {
+        return $this->belongsTo(User::class, 'pengubah_id');
+    }
 }

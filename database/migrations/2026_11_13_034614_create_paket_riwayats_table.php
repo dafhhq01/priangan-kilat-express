@@ -13,6 +13,9 @@ return new class extends Migration
     {
         Schema::create('paket_riwayats', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('paket_id')->constrained('pakets');
+            $table->foreignId('pelaku_id')->nullable()->constrained('users');
+            $table->foreignId('kurir_tujuan')->nullable()->constrained('kurirs');
             $table->enum('status_dari', ['Diterima', 'Transit','Dikirim', 'Terkirim', 'Gagal kirim', 'Retur'])->nullable();
             $table->enum('status', ['Diterima', 'Transit','Dikirim', 'Terkirim', 'Gagal kirim', 'Retur']);
             $table->string('pelaku_peran');

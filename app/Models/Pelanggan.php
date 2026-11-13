@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pelanggan extends Model
 {
@@ -11,4 +12,8 @@ class Pelanggan extends Model
         'telepon',
         'alamat'
     ];
+
+    public function Paket():HasMany {
+        return $this->hasMany(Paket::class);
+    }
 }

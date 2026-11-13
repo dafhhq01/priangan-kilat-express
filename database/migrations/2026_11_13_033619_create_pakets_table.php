@@ -13,6 +13,10 @@ return new class extends Migration
     {
         Schema::create('pakets', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('pelanggan_id')->constrained('pelanggans');
+            $table->foreignId('kurir_id')->nullable()->constrained('kurirs');
+            $table->foreignId('pencatat_id')->nullable()->constrained('users');
+            $table->foreignId('penyetor_id')->nullable()->constrained('users');
             $table->string('no_resi');
             $table->date('tanggal_masuk');
             $table->string('penerima_nama');

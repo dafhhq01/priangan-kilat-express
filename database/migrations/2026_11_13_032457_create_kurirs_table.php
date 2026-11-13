@@ -11,10 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('tarif_zonas', function (Blueprint $table) {
+        Schema::create('kurirs', function (Blueprint $table) {
             $table->id();
-            $table->integer('zona');
-            $table->integer('harga_per_kg');
+            $table->foreignId('user_id')->constrained('users');
+            $table->string('kode');
+            $table->string('nama');
+            $table->string('telepon');
+            $table->boolean('aktif');
+            $table->integer('batas_paket');
             $table->timestamps();
         });
     }
@@ -24,6 +28,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('tarif_zonas');
+        Schema::dropIfExists('kurirs');
     }
 };

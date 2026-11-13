@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kurir extends Model
 {
@@ -13,4 +15,12 @@ class Kurir extends Model
         'aktif',
         'batas_paket'
     ];
+
+    public function user(): BelongsTo {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function paket(): HasMany {
+        return $this->hasMany(Paket::class, 'paket_id');
+    }
 }
