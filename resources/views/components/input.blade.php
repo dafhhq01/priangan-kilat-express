@@ -3,7 +3,7 @@
 
 <div>
     @if ($label)
-        <label for="{{ $name }}" class="block mb-1">{{ $label }}</label>
+        <label for="{{ $name }}" class="block mb-1 text-sm font-bold">{{ $label }}</label>
     @endif
     <input
         name="{{ $name }}" 
