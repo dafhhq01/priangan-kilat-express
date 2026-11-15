@@ -1,3 +1,3 @@
 <x-layout>
-    Ini admin
+    Ini dashboard admin
 </x-layout>
