@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         User::create([
-            'nama' => 'Admin 1',
+            'nama' => 'Admin',
             'email' => 'admin@gmail.com',
             'password' => 'password',
             'peran' => 'admin',
@@ -27,9 +27,9 @@ class DatabaseSeeder extends Seeder
 
         // Manajer 
         User::create([
-            'nama' => 'Siti Manajer',
-            'email' => 'manajer@priangan.id',
-            'password' => Hash::make('password123'),
+            'nama' => 'Manajer',
+            'email' => 'manajer@gmail.com',
+            'password' => Hash::make('password'),
             'peran' => 'manajer',
             'wajib_ganti_password' => false,
         ]);

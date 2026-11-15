@@ -17,8 +17,12 @@
                     @csrf
 
                     <div class="px-10 pb-3">
-                        <x-input label="USERNAME / ID AKSES" name="identitas" class="mb-5" />
-                        <x-input label="KATA SANDI" name="password" type="password" class="mb-5" />
+                        <div class="mb-5">
+                            <x-input label="USERNAME / ID AKSES" name="identitas" />
+                        </div>
+                        <div class="mb-5">
+                            <x-input label="KATA SANDI" name="password" type="password" />
+                        </div>
                         <button class="bg-black text-white w-full p-3 rounded-4xl">MASUK KE SISTEM</button>
                     </div>
 
