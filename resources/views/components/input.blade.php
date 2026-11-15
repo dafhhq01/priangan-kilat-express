@@ -9,10 +9,10 @@
         name="{{ $name }}" 
         type="{{ $type }}"
         id="{{ $name }}"
-        value="{{ old ($name, $value) }}"
-        {{ $attributes->merge ([ 'class' => 'border rounded-4xl p-2 w-full '. ($errors->has($name) ? 'border-red-500' : 'border-black')]) }}
+        value="{{ old($name, $value) }}"
+        {{ $attributes->merge([ 'class' => 'border rounded-4xl p-2 w-full '. ($errors->has($name) ? 'border-red-500' : 'border-black')]) }}
     >
     @error($name)
-        <p class= text-red-500 mt-1">{{ $message }}</p>
+        <p class= "text-red-500 mt-1">{{ $message }}</p>
     @enderror
 </div>
