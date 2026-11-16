@@ -4,11 +4,27 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
 
 class Paket extends Model
 {
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_masuk' => 'date',
+            'zona_manual' => 'boolean',
+            'perlu_verifikasi' => 'boolean',
+            'berat_kg' => 'decimal:2',
+        ];
+    }
+
     protected $fillable = [
+        'pelanggan_id',
+        'kurir_id',
+        'pencatat_id',
+        'penyetor_id',
         'no_resi',
         'tanggal_masuk',
         'penerima_nama',
@@ -45,8 +61,18 @@ class Paket extends Model
         return $this->belongsTo(User::class, 'penyetor_id');
     }
 
-    public function riwayat(): HasOne {
-        return $this->hasOne(PaketRiwayat::class, 'riwayat_id');
+    public function riwayat(): HasMany {
+        return $this->hasMany(PaketRiwayat::class, 'paket_id')->orderBy('created_at');
+    }
+
+    public function totalBayarLoket(): int
+    {
+        return (int) $this->ongkir + (int) $this->biaya_cod;
+    }
+
+    public function teleponSamar(): string
+    {
+        return \App\Services\Telepon::samarkan($this->penerima_telepon);
     }
 
 }

@@ -21,6 +21,6 @@ class Kurir extends Model
     }
 
     public function paket(): HasMany {
-        return $this->hasMany(Paket::class, 'paket_id');
+        return $this->hasMany(Paket::class, 'kurir_id');
     }
 }

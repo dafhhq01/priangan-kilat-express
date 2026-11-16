@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PaketRiwayat extends Model
 {
     protected $fillable = [
+        'paket_id',
+        'pelaku_id',
+        'kurir_tujuan',
         'status_dari',
         'status',
         'pelaku_peran',
@@ -22,7 +25,7 @@ class PaketRiwayat extends Model
         return $this->belongsTo(User::class, 'pelaku_id');
     }
 
-    public function kurir(): BelongsTo {
+    public function kurirTujuan(): BelongsTo {
         return $this->belongsTo(Kurir::class, 'kurir_tujuan');
     }
 }

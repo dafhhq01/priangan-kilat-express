@@ -51,7 +51,7 @@ class AuthController extends Controller
             return redirect()->route('admin.dashboard');
         }elseif ($peran === 'manajer') {
             return redirect()->route('manajer.dashboard');
-        }elseif ($user === 'kurir') {
+        }elseif ($peran === 'kurir') {
             return redirect()->route('kurir.tugas');
         }
 
@@ -82,7 +82,7 @@ class AuthController extends Controller
             'wajib_ganti_password' => false,
         ]);
 
-        $peran = is_object($user->peran) ? $user->peran_value : $user->peran;
+        $peran = is_object($user->peran) ? $user->peran->value : $user->peran;
 
         if ($peran === 'admin') {
             return redirect()->route('admin.dashboard')->with('success', 'Password berhasil diganti');

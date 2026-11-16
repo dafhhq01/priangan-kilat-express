@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -24,13 +23,23 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'wajib_ganti_password' => 'boolean',
         ];
     }
+
+    protected $fillable = [
+        'nama',
+        'email',
+        'password',
+        'peran',
+        'wajib_ganti_password'
+    ];
 
     public function kurir(): HasOne {
         return $this->hasOne(Kurir::class);

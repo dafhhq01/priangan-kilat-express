@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Models\Kurir;
+use App\Models\Pelanggan;
+use App\Models\TarifZona;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -17,6 +19,21 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+
+        // Tarif Zona Awal
+        TarifZona::updateOrCreate(['zona' => 1], ['harga_per_kg' => 8000]);
+        TarifZona::updateOrCreate(['zona' => 2], ['harga_per_kg' => 12000]);
+        TarifZona::updateOrCreate(['zona' => 3], ['harga_per_kg' => 20000]);
+
+        // Contoh 1 Pelanggan Pengirim untuk uji coba form input paket
+        Pelanggan::updateOrCreate(
+            ['telepon' => '081234567801'],
+            [
+                'nama' => 'Toko Baju Soreang',
+                'alamat' => 'Jl. Raya Soreang No. 12, Kab. Bandung',
+            ]
+        );
+
         User::create([
             'nama' => 'Admin',
             'email' => 'admin@gmail.com',
@@ -72,7 +89,7 @@ class DatabaseSeeder extends Seeder
 
         // Admin baru, wajib ganti password
         User::create([
-            'nama' => 'Rina Admin Baru',
+            'nama' => 'Admin Baru',
             'email' => 'baru@gmail.com',
             'password' => Hash::make('password'),
             'peran' => 'admin',
