@@ -15,14 +15,14 @@ class PaketService
      * Create a new class instance.
      */
 
-    // BUat object dan masukin ke construct
+    // Buat object dan masukin ke construct
     public function __construct(
         private WilayahClient $wilayahClient,
         private OngkirService $ongkirService,
         private ResiGenerator $resiGenerator,
     ) {}
 
-    public function buat(array $data, User $pelaku): Paket // Pasti mengermbalikan model Paket
+    public function buat(array $data, User $pelaku): Paket // Pasti mengermbalikan model paket
     {
         $zonaManualDipilih = ! empty($data['zona_manual']);
         $zona = null;
@@ -43,7 +43,7 @@ class PaketService
         $tarifZona = TarifZona::where('zona', $zona)->firstOrFail();
         $tarifPerKg = (int) $tarifZona->harga_per_kg;
 
-        //  Hitung ongkir dan biaya COD via OngkirService
+        //  Hitung ongkir dan biaya cod via OngkirService
         $beratKg = (float) $data['berat_kg'];
         $beratTagih = $this->ongkirService->beratTagih($beratKg);
         $layanan = $data['layanan']; 
@@ -53,7 +53,7 @@ class PaketService
 
         $sekarang = now();
 
-        // Simpan resi, paket, dan riwayat dalam SATU transaksi database
+        // Simpan resi, paket, dan riwayat dalam satu transaksi database
         return DB::transaction(function () use (
             $data,
             $pelaku,
