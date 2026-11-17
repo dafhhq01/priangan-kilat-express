@@ -13,27 +13,33 @@ use App\Models\Kurir;
 use App\Models\Pelanggan;
 use Illuminate\Support\Facades\Route;
 
+// Halaman publik cek resi / cek paket
 Route::get('/', [CekResiController::class, 'index'])->name('beranda');
 
-
+// Halaman publik autentikasi, ga bisa login lagi karena middleware guest
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'halamanLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
 });
 
+// Halaman autentikasi, harus ganti password setelah berhasil login sebelum ke dashboard
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/ganti-password', [AuthController::class, 'halamanGantiPassword'])->name('password.edit');
     Route::put('/ganti-password', [AuthController::class, 'gantiPassword'])->name('password.update');
 });
 
+// Halaman admin setelah autentikasi dan ganti password
 Route::middleware(['auth', 'wajib.ganti.password'])->group(function () {
     
+    // Peran admin
     Route::middleware('peran:admin')->group(function () {
 
+        // Impor
         Route::get('/admin/impor', [ImporController::class, 'index'])->name('admin.impor.index');
         Route::post('/admin/impor', [ImporController::class, 'store'])->name('admin.impor.store');
 
+        // Dashboard view dari model, tanpa aksi makanya di buat menggunakan closure function
         Route::get('/admin/dashboard', function () {
             $ringkasan = [
                 'diterima' => Paket::where('status', 'Diterima')->count(),
@@ -53,6 +59,7 @@ Route::middleware(['auth', 'wajib.ganti.password'])->group(function () {
                 'total_pelanggan' => Pelanggan::count(),
             ];
 
+            // Ambil maksimal 8 paket perlu tindakan
             $paketPerluTindakan = Paket::with('kurir')
                 ->where(function ($q) {
                     $q->where('perlu_verifikasi', true)
@@ -79,13 +86,21 @@ Route::middleware(['auth', 'wajib.ganti.password'])->group(function () {
         Route::patch('/admin/kurir/{kurir}/toggle-status', [KurirController::class, 'toggleStatus'])->name('admin.kurir.toggle-status');
         Route::patch('/admin/kurir/{kurir}/reset-password', [KurirController::class, 'resetPassword'])->name('admin.kurir.reset-password');
 
+        Route::get('/admin/tarif', [ManajerController::class, 'lihatTarifAdmin'])->name('admin.tarif.index');
+
+        // Daftar paket dan input paket
         Route::get('/paket', [PaketController::class, 'index'])->name('paket.index');
         Route::get('/paket/create', [PaketController::class, 'create'])->name('paket.create');
+        Route::post('/paket', [PaketController::class, 'store'])->name('paket.store');
+
+        // Penugasan paket dan setoran cod massal
+        // Diatas route berparameter biar ga dibaca parameter
         Route::get('/paket/penugasan', [PaketController::class, 'halamanPenugasan'])->name('paket.penugasan');
         Route::post('/paket/penugasan', [PaketController::class, 'prosesPenugasanMassal'])->name('paket.penugasan.store');
         Route::get('/paket/setoran-cod', [PaketController::class, 'halamanSetoranCod'])->name('paket.setoran-cod');
         Route::post('/paket/setoran-cod', [PaketController::class, 'prosesSetoranCodMassal'])->name('paket.setoran-cod.store');
-        Route::post('/paket', [PaketController::class, 'store'])->name('paket.store');
+
+        // Route dinamis
         Route::get('/paket/{paket}', [PaketController::class, 'show'])->name('paket.show');
         Route::get('/paket/{id}/edit', [PaketController::class, 'edit'])->name('paket.edit');
         Route::patch('/paket/{id}/transit', [PaketController::class, 'transit'])->name('paket.transit');
@@ -95,20 +110,20 @@ Route::middleware(['auth', 'wajib.ganti.password'])->group(function () {
         Route::patch('/paket/{id}/lengkapi-berat', [PaketController::class, 'lengkapiBerat'])->name('paket.lengkapi-berat');
     });
 
+    // Peran manajer
     Route::middleware('peran:manajer')->group(function () {
-        Route::get('/admin/tarif', [ManajerController::class, 'lihatTarifAdmin'])->name('admin.tarif.index');
 
-        // Ganti grup Route::middleware('peran:manajer') menjadi:
-        Route::middleware('peran:manajer')->group(function () {
-            Route::get('/manajer/dashboard', [ManajerController::class, 'dashboard'])->name('manajer.dashboard');
-            Route::get('/manajer/tarif', [ManajerController::class, 'indexTarif'])->name('manajer.tarif.index');
-            Route::put('/manajer/tarif/{tarif}', [ManajerController::class, 'updateTarif'])->name('manajer.tarif.update');
-            Route::get('/manajer/laporan', [ManajerController::class, 'laporan'])->name('manajer.laporan.index');
-            Route::get('/manajer/pelanggan', [ManajerController::class, 'pelanggan'])->name('manajer.pelanggan.index');
-            Route::get('/manajer/kurir', [ManajerController::class, 'kurir'])->name('manajer.kurir.index');
-        });
+        Route::get('/manajer/dashboard', [ManajerController::class, 'dashboard'])->name('manajer.dashboard');
+        Route::get('/manajer/tarif', [ManajerController::class, 'indexTarif'])->name('manajer.tarif.index');
+        Route::put('/manajer/tarif/{tarif}', [ManajerController::class, 'updateTarif'])->name('manajer.tarif.update');
+        // Karena beda method dan beda url awal jadi aman untuk simpen route dibawah route berparameter
+        Route::get('/manajer/laporan', [ManajerController::class, 'laporan'])->name('manajer.laporan.index');
+        Route::get('/manajer/pelanggan', [ManajerController::class, 'pelanggan'])->name('manajer.pelanggan.index');
+        Route::get('/manajer/kurir', [ManajerController::class, 'kurir'])->name('manajer.kurir.index');
+
     });
 
+    // Peran kurir
     Route::middleware('peran:kurir')->group(function () {
         Route::get('/tugas-saya', [KurirTugasController::class, 'index'])->name('kurir.tugas.index');
         Route::get('/tugas-saya/{id}', [KurirTugasController::class, 'show'])->name('kurir.tugas.show');
