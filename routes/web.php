@@ -4,11 +4,10 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PaketController;
 use App\Http\Controllers\ImporController;
 use App\Http\Controllers\KurirTugasController;
+use App\Http\Controllers\CekResiController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('public.cek-paket');
-})->name('beranda');
+Route::get('/', [CekResiController::class, 'index'])->name('beranda');
 
 
 Route::middleware('guest')->group(function () {
