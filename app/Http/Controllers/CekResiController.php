@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 
 use App\Models\Paket;
+use App\Services\Telepon;
 
 class CekResiController extends Controller
 {
@@ -31,7 +32,7 @@ class CekResiController extends Controller
                     'zona' => $paket->zona,
                     'status' => $paket->status,
                     'penerima_nama' => $paket->penerima_nama,
-                    'penerima_telepon_samaran' => $this->samarkanTelepon($paket->penerima_telepon),
+                    'penerima_telepon_samaran' => Telepon::samarkan((string) $paket->penerima_telepon),
                     'riwayat' => $paket->riwayat->map(function ($log) {
                         return [
                             'waktu' => $log->created_at->format('d/m/Y H:i'),
@@ -44,23 +45,6 @@ class CekResiController extends Controller
         }
 
         return view('public.cek-paket', compact('resiInput', 'hasil', 'tidakDitemukan'));
-    }
-
-    // Penyamaran nomor telepon di server: tampilkan 4 digit awal & 4 digit akhir (contoh: 0812****5678)
-    private function samarkanTelepon(?string $telepon): string
-    {
-        $angka = preg_replace('/\D+/', '', (string) $telepon);
-        $panjang = strlen($angka);
-
-        if ($panjang <= 4) {
-            return str_repeat('*', max(4, $panjang));
-        }
-
-        if ($panjang <= 8) {
-            return substr($angka, 0, 2) . str_repeat('*', $panjang - 4) . substr($angka, -2);
-        }
-
-        return substr($angka, 0, 4) . str_repeat('*', $panjang - 8) . substr($angka, -4);
     }
 
     // Hilangkan detail internal jika catatan menyebut nama/kode kurir atau staf
