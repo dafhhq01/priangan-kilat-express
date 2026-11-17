@@ -17,6 +17,7 @@ class Paket extends Model
             'zona_manual' => 'boolean',
             'perlu_verifikasi' => 'boolean',
             'berat_kg' => 'decimal:2',
+            'disetor_at' => 'datetime', 
         ];
     }
 
@@ -25,6 +26,7 @@ class Paket extends Model
         'kurir_id',
         'pencatat_id',
         'penyetor_id',
+        'disetor_at',
         'no_resi',
         'tanggal_masuk',
         'penerima_nama',

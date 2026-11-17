@@ -89,7 +89,7 @@ class AuthController extends Controller
         } elseif ($peran === 'manajer') {
             return redirect()->route('manajer.dashboard')->with('success', 'Password berhasil diubah');
         } elseif ($peran === 'kurir') {
-            return redirect()->route('kurir.tugas')->with('success', 'Password berhasil diubah');
+            return redirect()->route('kurir.tugas.index')->with('success', 'Password berhasil diubah');
         }
 
         return redirect('/')->with('success', 'Password berhasil diganti');
