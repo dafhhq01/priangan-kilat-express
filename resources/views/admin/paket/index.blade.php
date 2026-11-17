@@ -7,9 +7,14 @@
                     <h1 class="text-2xl font-bold">Daftar Paket</h1>
                     <p class="text-sm text-slate-500">Kelola pengiriman, penugasan kurir, dan setoran COD.</p>
                 </div>
-                <a href="{{ route('paket.create') }}" class="bg-black text-white text-sm font-semibold px-5 py-2.5 rounded-3xl">
-                    + Input Paket Baru
-                </a>
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('paket.penugasan') }}" class="border border-black text-sm font-semibold px-5 py-2.5 rounded-3xl">
+                        Penugasan Kurir
+                    </a>
+                    <a href="{{ route('paket.create') }}" class="bg-black text-white text-sm font-semibold px-5 py-2.5 rounded-3xl">
+                        + Input Paket Baru
+                    </a>
+                </div>
             </div>
 
             <form method="GET" class="flex flex-wrap gap-3 mb-5">
@@ -55,12 +60,23 @@
                                 <td class="p-3 uppercase text-xs">{{ $paket->layanan }} ({{ $paket->berat_tagih ?? '?' }} kg)</td>
                                 <td class="p-3">Rp{{ number_format($paket->totalBayarLoket(), 0, ',', '.') }}</td>
                                 <td class="p-3">
-                                    <span class="border border-black px-2.5 py-0.5 rounded-full text-xs font-semibold">
-                                        {{ $paket->status }}
-                                    </span>
+                                    @if ($paket->status === 'Terkirim')
+                                        <span class="border border-green-500 text-green-500 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                                            {{ $paket->status }}
+                                        </span>
+                                    @elseif (in_array($paket->status, ['Gagal Kirim', 'Retur']))
+                                        <span class="border border-red-500 text-red-500 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                                            {{ $paket->status }}
+                                        </span>
+                                    @else
+                                        <span class="border border-black px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                                            {{ $paket->status }}
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="p-3 text-right">
-                                    <a href="{{ route('paket.show', $paket) }}" class="underline font-medium">Detail / Struk</a>
+                                    <a href="{{ route('paket.show', $paket) }}" class="underline font-medium"> Struk</a>
+                                    <a href="{{ route('paket.edit', $paket->id) }}" class="bg-black text-white text-xs font-semibold px-3 py-1.5 rounded-2xl">Kelola</a>
                                 </td>
                             </tr>
                         @empty

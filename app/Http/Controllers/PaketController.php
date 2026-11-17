@@ -8,6 +8,15 @@ use App\Models\Pelanggan;
 use App\Services\PaketService;
 use Illuminate\Http\Request;
 use RuntimeException;
+use App\Models\Kurir;
+use App\Models\PaketRiwayat;
+use App\Models\TarifZona;
+use App\Services\OngkirService;
+use App\Services\ResiGenerator;
+use App\Services\Telepon;
+use App\Services\WilayahClient;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PaketController extends Controller
 {
@@ -23,7 +32,7 @@ class PaketController extends Controller
             $query->where('status', $request->status);
         }
 
-        $pakets = $query->paginate(15)->withQueryString();
+        $pakets = $query->paginate(10)->withQueryString();
 
         return view('admin.paket.index', compact('pakets'));
     }
@@ -64,5 +73,272 @@ class PaketController extends Controller
         $paket->load(['pengirim', 'kurir', 'riwayat.pelaku', 'riwayat.kurirTujuan']);
 
         return view('admin.paket.show', compact('paket'));
+    }
+
+    public function edit($id)
+    {
+        $paket = Paket::with([
+            'pengirim',
+            'kurir',
+            'riwayat' => fn ($q) => $q->orderBy('id'),
+            'riwayat.pelaku',
+            'riwayat.kurirTujuan',
+        ])->findOrFail($id);
+
+        $kurirs = Kurir::where('aktif', true)
+            ->withCount(['pakets as muatan_aktif_count' => fn ($q) => $q->where('status', 'Dikirim')])
+            ->orderBy('kode')
+            ->get();
+
+        return view('admin.paket.edit', compact('paket', 'kurirs'));
+    }
+
+    // Ubah status: Diterima -> Transit
+    public function transit(Request $request, $id)
+    {
+        $request->validate([
+            'catatan' => 'nullable|string|max:255',
+        ]);
+
+        $paket = Paket::findOrFail($id);
+
+        if ($paket->status !== 'Diterima') {
+            return back()->with('error', "Status paket saat ini '{$paket->status}', tidak bisa diubah ke Transit.");
+        }
+
+        $user = Auth::user();
+        $catatan = trim((string) $request->catatan) ?: 'Paket masuk proses transit.';
+
+        DB::transaction(function () use ($paket, $user, $catatan) {
+            $status_lama = $paket->status;
+
+            $paket->update([
+                'status' => 'Transit',
+            ]);
+
+            PaketRiwayat::create([
+                'paket_id' => $paket->id,
+                'status_dari' => $status_lama,
+                'status' => 'Transit',
+                'pelaku_id' => $user->id,
+                'pelaku_peran' => $user->peran,
+                'kurir_tujuan_id' => null,
+                'catatan' => $catatan,
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('paket.edit', $paket->id)
+            ->with('success', 'Status paket berhasil diperbarui menjadi Transit.');
+    }
+
+    // Ubah status: Transit atau Gagal Kirim (ke-1) -> Dikirim (tugaskan kurir)
+    public function tugaskan(Request $request, $id)
+    {
+        $request->validate([
+            'kurir_id' => 'required|exists:kurirs,id',
+            'catatan' => 'nullable|string|max:255',
+        ]);
+
+        $paket = Paket::findOrFail($id);
+
+        if (! in_array($paket->status, ['Transit', 'Gagal Kirim'], true)) {
+            return back()->with('error', "Paket berstatus '{$paket->status}' tidak bisa ditugaskan ke kurir.");
+        }
+
+        if ($paket->status === 'Gagal Kirim' && $paket->jumlah_gagal >= 2) {
+            return back()->with('error', 'Paket sudah gagal kirim 2 kali dan wajib diproses Retur.');
+        }
+
+        $kurir = Kurir::findOrFail($request->kurir_id);
+
+        if (! $kurir->aktif) {
+            return back()->withErrors([
+                'kurir_id' => "Kurir {$kurir->nama} ({$kurir->kode}) berstatus nonaktif dan tidak dapat ditugaskan.",
+            ]);
+        }
+
+        $batas_maksimal = (int) ($kurir->batas_paket ?: 20);
+        $muatan_aktif = Paket::where('kurir_id', $kurir->id)
+            ->where('status', 'Dikirim')
+            ->count();
+
+        if ($muatan_aktif >= $batas_maksimal) {
+            return back()->withErrors([
+                'kurir_id' => "Kurir {$kurir->nama} ({$kurir->kode}) sudah membawa batas maksimal {$batas_maksimal} paket aktif.",
+            ]);
+        }
+
+        $user = Auth::user();
+        $status_lama = $paket->status;
+        $pesan_default = $status_lama === 'Gagal Kirim'
+            ? "Dikirim ulang oleh kurir {$kurir->nama} ({$kurir->kode})."
+            : "Ditugaskan kepada kurir {$kurir->nama} ({$kurir->kode}).";
+        $catatan = trim((string) $request->catatan) ?: $pesan_default;
+
+        DB::transaction(function () use ($paket, $kurir, $user, $status_lama, $catatan) {
+            $paket->update([
+                'kurir_id' => $kurir->id,
+                'status' => 'Dikirim',
+            ]);
+
+            PaketRiwayat::create([
+                'paket_id' => $paket->id,
+                'status_dari' => $status_lama,
+                'status' => 'Dikirim',
+                'pelaku_id' => $user->id,
+                'pelaku_peran' => $user->peran,
+                'kurir_tujuan_id' => $kurir->id,
+                'catatan' => $catatan,
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('paket.edit', $paket->id)
+            ->with('success', "Paket berhasil ditugaskan ke kurir {$kurir->nama} ({$kurir->kode}).");
+    }
+
+    // Ubah status: Gagal Kirim (ke-2) -> Retur
+    public function retur(Request $request, $id)
+    {
+        $request->validate([
+            'catatan' => 'nullable|string|max:255',
+        ]);
+
+        $paket = Paket::findOrFail($id);
+
+        if ($paket->status !== 'Gagal Kirim' || $paket->jumlah_gagal < 2) {
+            return back()->with('error', 'Retur hanya dapat dilakukan pada paket Gagal Kirim yang sudah gagal minimal 2 kali.');
+        }
+
+        $user = Auth::user();
+        $catatan = trim((string) $request->catatan) ?: 'Paket dikembalikan (Retur) ke pengirim setelah 2 kali gagal kirim.';
+
+        DB::transaction(function () use ($paket, $user, $catatan) {
+            $status_lama = $paket->status;
+
+            $paket->update([
+                'status' => 'Retur',
+            ]);
+
+            PaketRiwayat::create([
+                'paket_id' => $paket->id,
+                'status_dari' => $status_lama,
+                'status' => 'Retur',
+                'pelaku_id' => $user->id,
+                'pelaku_peran' => $user->peran,
+                'kurir_tujuan_id' => $paket->kurir_id,
+                'catatan' => $catatan,
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('paket.edit', $paket->id)
+            ->with('success', 'Paket berhasil diproses Retur ke pengirim.');
+    }
+
+
+    // Halaman Penugasan Massal: otomatis tampilkan paket Transit & Gagal Kirim (< 2x)
+    public function halamanPenugasan()
+    {
+        $pakets = Paket::with(['pengirim', 'kurir'])
+            ->where(function ($q) {
+                $q->where('status', 'Transit')
+                  ->orWhere(function ($sub) {
+                      $sub->where('status', 'Gagal Kirim')
+                          ->where('jumlah_gagal', '<', 2);
+                  });
+            })
+            ->orderBy('tanggal_masuk')
+            ->get();
+
+        $kurirs = Kurir::where('aktif', true)
+            ->withCount(['pakets as muatan_aktif_count' => fn ($q) => $q->where('status', 'Dikirim')])
+            ->orderBy('kode')
+            ->get();
+
+        return view('admin.paket.penugasan', compact('pakets', 'kurirs'));
+    }
+
+    // Proses Penugasan Massal ke Kurir
+    public function prosesPenugasanMassal(Request $request)
+    {
+        $request->validate([
+            'kurir_id' => 'required|exists:kurirs,id',
+            'paket_ids' => 'required|array|min:1',
+            'paket_ids.*' => 'exists:pakets,id',
+            'catatan' => 'nullable|string|max:255',
+        ], [
+            'kurir_id.required' => 'Silakan pilih kurir terlebih dahulu.',
+            'paket_ids.required' => 'Pilih minimal satu paket untuk ditugaskan.',
+        ]);
+
+        $kurir = Kurir::findOrFail($request->kurir_id);
+
+        if (! $kurir->aktif) {
+            return back()->withErrors([
+                'kurir_id' => "Kurir {$kurir->nama} ({$kurir->kode}) berstatus nonaktif.",
+            ]);
+        }
+
+        $pakets = Paket::whereIn('id', $request->paket_ids)->get();
+
+        // Pastikan semua paket yang dicentang memang valid untuk ditugaskan
+        foreach ($pakets as $paket) {
+            $bolehTransit = $paket->status === 'Transit';
+            $bolehKirimUlang = $paket->status === 'Gagal Kirim' && $paket->jumlah_gagal < 2;
+
+            if (! $bolehTransit && ! $bolehKirimUlang) {
+                return back()->with('error', "Paket {$paket->no_resi} berstatus '{$paket->status}' dan tidak bisa ditugaskan.");
+            }
+        }
+
+        // Cek batas maksimal 20 paket aktif (muatan sekarang + jumlah paket yang baru dicentang)
+        $batas_maksimal = (int) ($kurir->batas_paket ?: 20);
+        $muatan_aktif = Paket::where('kurir_id', $kurir->id)
+            ->where('status', 'Dikirim')
+            ->count();
+
+        if (($muatan_aktif + $pakets->count()) > $batas_maksimal) {
+            $sisa_kuota = max(0, $batas_maksimal - $muatan_aktif);
+            return back()->withErrors([
+                'kurir_id' => "Kuota {$kurir->nama} ({$kurir->kode}) tidak cukup. Saat ini membawa {$muatan_aktif}/{$batas_maksimal} paket (sisa kuota: {$sisa_kuota}).",
+            ]);
+        }
+
+        $user = Auth::user();
+        $catatan_input = trim((string) $request->catatan);
+
+        DB::transaction(function () use ($pakets, $kurir, $user, $catatan_input) {
+            foreach ($pakets as $paket) {
+                $status_lama = $paket->status;
+                $pesan_default = $status_lama === 'Gagal Kirim'
+                    ? "Dikirim ulang oleh kurir {$kurir->nama} ({$kurir->kode})."
+                    : "Ditugaskan kepada kurir {$kurir->nama} ({$kurir->kode}).";
+
+                $paket->update([
+                    'kurir_id' => $kurir->id,
+                    'status' => 'Dikirim',
+                ]);
+
+                PaketRiwayat::create([
+                    'paket_id' => $paket->id,
+                    'status_dari' => $status_lama,
+                    'status' => 'Dikirim',
+                    'pelaku_id' => $user->id,
+                    'pelaku_peran' => $user->peran,
+                    'kurir_tujuan_id' => $kurir->id,
+                    'catatan' => $catatan_input ?: $pesan_default,
+                    'created_at' => now(),
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('paket.penugasan')
+            ->with('success', $pakets->count() . " paket berhasil ditugaskan ke kurir {$kurir->nama} ({$kurir->kode}).");
     }
 }

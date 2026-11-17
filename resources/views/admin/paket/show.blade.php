@@ -14,9 +14,20 @@
                     <p class="text-xs text-slate-500 mt-1">Tanggal Masuk: {{ $paket->tanggal_masuk->format('d M Y') }}</p>
                 </div>
                 <div class="text-right space-y-1">
-                    <span class="inline-block border border-black px-3 py-1 rounded-full text-xs font-bold uppercase">
-                        {{ $paket->status }}
-                    </span>
+                    @if ($paket->status === 'Terkirim')
+                        <span class="inline-block border border-green-500 text-green-500 px-3 py-1 rounded-full text-xs font-bold uppercase">
+                            {{ $paket->status }}
+                        </span>
+                    @elseif (in_array($paket->status, ['Gagal Kirim', 'Retur']))
+                        <span class="inline-block border border-red-500 text-red-500 px-3 py-1 rounded-full text-xs font-bold uppercase">
+                            {{ $paket->status }}
+                        </span>
+                    @else
+                        <span class="inline-block border border-black px-3 py-1 rounded-full text-xs font-bold uppercase">
+                            {{ $paket->status }}
+                        </span>
+                    @endif
+
                     @if ($paket->zona_manual)
                         <div>
                             <span class="inline-block bg-amber-100 text-amber-900 border border-amber-400 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
