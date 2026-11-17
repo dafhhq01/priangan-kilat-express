@@ -76,8 +76,12 @@
                             <select name="kurir_id" required class="w-full border border-black rounded-xl px-3 py-2 text-sm bg-white">
                                 <option value="">Pilih Kurir</option>
                                 @foreach ($kurirs as $k)
-                                    <option value="{{ $k->id }}" @selected(old('kurir_id', $paket->kurir_id) == $k->id)>
-                                        {{ $k->kode }} - {{ $k->nama }} ({{ $k->muatan_aktif_count }}/20 aktif)
+                                    @php
+                                        $batas = $k->batas_paket ?: 20;
+                                        $penuh = $k->muatan_aktif_count >= $batas;
+                                    @endphp
+                                    <option value="{{ $k->id }}" @selected(old('kurir_id', $paket->kurir_id ?? null) == $k->id)>
+                                        {{ $k->kode }} - {{ $k->nama }} ({{ $k->muatan_aktif_count }}/{{ $batas }} aktif{{ $penuh ? ' - PENUH' : '' }})
                                     </option>
                                 @endforeach
                             </select>
