@@ -10,7 +10,7 @@
 <body>
     <main>
         <x-navbar/>
-        <alert/>
+        <x-alert/>
         <x-form-error/>
         {{ $slot }}
         <x-footer/>
