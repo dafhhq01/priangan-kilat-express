@@ -10,7 +10,8 @@ class Pelanggan extends Model
     protected $fillable = [
         'nama',
         'telepon',
-        'alamat'
+        'alamat',
+        'kota'
     ];
 
     public function Paket():HasMany {

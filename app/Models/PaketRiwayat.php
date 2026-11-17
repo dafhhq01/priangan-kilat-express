@@ -10,7 +10,7 @@ class PaketRiwayat extends Model
     protected $fillable = [
         'paket_id',
         'pelaku_id',
-        'kurir_tujuan',
+        'kurir_tujuan_id',
         'status_dari',
         'status',
         'pelaku_peran',

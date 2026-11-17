@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Kurir extends Model
 {
     protected $fillable = [
+        'user_id',
         'kode',
         'nama',
         'telepon',
@@ -20,7 +21,7 @@ class Kurir extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function paket(): HasMany {
+    public function pakets(): HasMany {
         return $this->hasMany(Paket::class, 'kurir_id');
     }
 }

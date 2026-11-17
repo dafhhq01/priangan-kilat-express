@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('nama');
             $table->string('telepon');
             $table->string('alamat');
+            $table->string('kota')->nullable;
             $table->timestamps();
         });
     }

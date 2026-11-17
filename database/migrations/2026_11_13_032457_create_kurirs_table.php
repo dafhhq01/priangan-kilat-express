@@ -14,10 +14,10 @@ return new class extends Migration
         Schema::create('kurirs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users');
-            $table->string('kode');
+            $table->string('kode')->unique();
             $table->string('nama');
             $table->string('telepon');
-            $table->boolean('aktif');
+            $table->boolean('aktif')->default(true);
             $table->integer('batas_paket');
             $table->timestamps();
         });
