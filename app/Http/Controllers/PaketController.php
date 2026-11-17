@@ -341,4 +341,170 @@ class PaketController extends Controller
             ->route('paket.penugasan')
             ->with('success', $pakets->count() . " paket berhasil ditugaskan ke kurir {$kurir->nama} ({$kurir->kode}).");
     }
+
+    // Terima Setoran COD dari Kurir (khusus paket COD berstatus Terkirim, hanya bisa 1 kali)
+    public function setorCod(Request $request, $id)
+    {
+        $paket = Paket::findOrFail($id);
+
+        if ($paket->nilai_cod <= 0) {
+            return back()->with('error', 'Paket ini bukan paket COD.');
+        }
+
+        if ($paket->status !== 'Terkirim') {
+            return back()->with('error', 'Setoran COD hanya dapat diterima jika paket sudah berstatus Terkirim.');
+        }
+
+        if ($paket->disetor_at !== null) {
+            return back()->with('error', 'Setoran COD untuk paket ini sudah pernah diterima sebelumnya.');
+        }
+
+        $user = Auth::user();
+        $kurirInfo = $paket->kurir ? "{$paket->kurir->nama} ({$paket->kurir->kode})" : 'Kurir';
+
+        DB::transaction(function () use ($paket, $user, $kurirInfo) {
+            $paket->update([
+                'disetor_at' => now(),
+                'penerima_setoran_id' => $user->id,
+            ]);
+
+            PaketRiwayat::create([
+                'paket_id' => $paket->id,
+                'status_dari' => $paket->status,
+                'status' => $paket->status, // Status paket tetap Terkirim
+                'pelaku_id' => $user->id,
+                'pelaku_peran' => $user->peran,
+                'kurir_tujuan_id' => $paket->kurir_id,
+                'catatan' => 'Setoran COD sebesar Rp' . number_format($paket->nilai_cod, 0, ',', '.') . " diterima dari {$kurirInfo}.",
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('paket.edit', $paket->id)
+            ->with('success', 'Setoran COD sebesar Rp' . number_format($paket->nilai_cod, 0, ',', '.') . ' berhasil dicatat.');
+    }
+
+    // Lengkapi Berat Kosong (hasil impor CSV yang perlu_verifikasi = true)
+    public function lengkapiBerat(Request $request, $id, OngkirService $ongkirService)
+    {
+        $request->validate([
+            'berat_kg' => 'required|numeric|min:0.1|max:500',
+        ], [
+            'berat_kg.required' => 'Berat paket wajib diisi.',
+            'berat_kg.min' => 'Berat paket minimal 0.1 kg.',
+        ]);
+
+        $paket = Paket::findOrFail($id);
+
+        if (! $paket->perlu_verifikasi && $paket->berat_kg !== null) {
+            return back()->with('error', 'Berat paket ini sudah terisi dan terverifikasi.');
+        }
+
+        $beratKg = (float) $request->berat_kg;
+        $beratTagih = $ongkirService->beratTagih($beratKg);
+        $ongkirBaru = $ongkirService->hitungOngkir($beratTagih, (int) $paket->tarif_per_kg, $paket->layanan);
+        $user = Auth::user();
+
+        DB::transaction(function () use ($paket, $beratKg, $beratTagih, $ongkirBaru, $user) {
+            $paket->update([
+                'berat_kg' => $beratKg,
+                'berat_tagih' => $beratTagih,
+                'ongkir' => $ongkirBaru,
+                'perlu_verifikasi' => false,
+            ]);
+
+            PaketRiwayat::create([
+                'paket_id' => $paket->id,
+                'status_dari' => $paket->status,
+                'status' => $paket->status,
+                'pelaku_id' => $user->id,
+                'pelaku_peran' => $user->peran,
+                'kurir_tujuan_id' => $paket->kurir_id,
+                'catatan' => "Berat diverifikasi Admin menjadi {$beratKg} kg (tagih {$beratTagih} kg, ongkir Rp" . number_format($ongkirBaru, 0, ',', '.') . ').',
+                'created_at' => now(),
+            ]);
+        });
+
+        return redirect()
+            ->route('paket.edit', $paket->id)
+            ->with('success', "Berat paket berhasil dilengkapi ({$beratKg} kg -> tagih {$beratTagih} kg).");
+    }
+
+
+    // Halaman Setoran COD Massal & Daftar Paket Perlu Verifikasi Berat
+    public function halamanSetoranCod(Request $request)
+    {
+        $queryCod = Paket::with(['pengirim', 'kurir'])
+            ->where('status', 'Terkirim')
+            ->where('nilai_cod', '>', 0)
+            ->whereNull('disetor_at')
+            ->latest('updated_at');
+
+        if ($request->filled('kurir_id')) {
+            $queryCod->where('kurir_id', $request->kurir_id);
+        }
+
+        $paketCod = $queryCod->get();
+
+        $paketPerluBerat = Paket::with('pengirim')
+            ->where(function ($q) {
+                $q->where('perlu_verifikasi', true)
+                  ->orWhereNull('berat_kg');
+            })
+            ->latest('id')
+            ->get();
+
+        $kurirs = Kurir::orderBy('kode')->get();
+
+        return view('admin.paket.setoran-cod', compact('paketCod', 'paketPerluBerat', 'kurirs'));
+    }
+
+    // Proses Terima Setoran COD Massal
+    public function prosesSetoranCodMassal(Request $request)
+    {
+        $request->validate([
+            'paket_ids' => 'required|array|min:1',
+            'paket_ids.*' => 'exists:pakets,id',
+        ], [
+            'paket_ids.required' => 'Pilih minimal satu paket COD yang disetor.',
+        ]);
+
+        $pakets = Paket::with('kurir')->whereIn('id', $request->paket_ids)->get();
+
+        foreach ($pakets as $paket) {
+            if ($paket->nilai_cod <= 0 || $paket->status !== 'Terkirim' || $paket->disetor_at !== null) {
+                return back()->with('error', "Paket {$paket->no_resi} tidak valid atau sudah pernah disetor sebelumnya.");
+            }
+        }
+
+        $user = Auth::user();
+        $totalNominal = $pakets->sum('nilai_cod');
+
+        DB::transaction(function () use ($pakets, $user) {
+            foreach ($pakets as $paket) {
+                $kurirInfo = $paket->kurir ? "{$paket->kurir->nama} ({$paket->kurir->kode})" : 'Kurir';
+
+                $paket->update([
+                    'disetor_at' => now(),
+                    'penerima_setoran_id' => $user->id,
+                ]);
+
+                PaketRiwayat::create([
+                    'paket_id' => $paket->id,
+                    'status_dari' => $paket->status,
+                    'status' => $paket->status, // Status paket tetap Terkirim
+                    'pelaku_id' => $user->id,
+                    'pelaku_peran' => $user->peran,
+                    'kurir_tujuan_id' => $paket->kurir_id,
+                    'catatan' => 'Setoran COD sebesar Rp' . number_format($paket->nilai_cod, 0, ',', '.') . " diterima dari {$kurirInfo}.",
+                    'created_at' => now(),
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('paket.setoran-cod')
+            ->with('success', $pakets->count() . ' setoran COD berhasil diterima (Total: Rp' . number_format($totalNominal, 0, ',', '.') . ').');
+    }
 }

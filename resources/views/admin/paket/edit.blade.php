@@ -111,6 +111,70 @@
             </div>
         </div>
 
+        {{-- Kartu Setoran COD & Verifikasi Berat Kosong --}}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {{-- Panel Setoran COD --}}
+            <div class="border border-black rounded-2xl bg-white p-6 space-y-3 text-sm">
+                <h2 class="text-sm font-bold uppercase border-b border-slate-200 pb-2">Status Setoran COD</h2>
+
+                @if ($paket->nilai_cod <= 0)
+                    <p class="text-xs text-slate-500">Paket ini adalah pengiriman <strong>Non-COD</strong>.</p>
+                @else
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-600">Nilai Tagihan COD</span>
+                        <span class="font-bold text-base">Rp{{ number_format($paket->nilai_cod, 0, ',', '.') }}</span>
+                    </div>
+
+                    @if ($paket->disetor_at)
+                        <div class="p-3 rounded-xl border border-green-500 text-green-600 text-xs font-semibold">
+                            Sudah Disetor pada {{ $paket->disetor_at->format('d/m/Y H:i') }}
+                        </div>
+                    @elseif ($paket->status === 'Terkirim')
+                        <form action="{{ route('paket.setor-cod', $paket->id) }}" method="POST" class="pt-1">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="w-full bg-black text-white text-sm font-semibold py-2.5 rounded-3xl cursor-pointer">
+                                Terima Setoran COD dari Kurir
+                            </button>
+                        </form>
+                    @else
+                        <p class="text-xs text-amber-700">
+                            Setoran COD baru dapat diterima setelah paket berstatus <strong>Terkirim</strong>.
+                        </p>
+                    @endif
+                @endif
+            </div>
+
+            {{-- Panel Verifikasi Berat Kosong (Hasil Impor CSV) --}}
+            <div class="border border-black rounded-2xl bg-white p-6 space-y-3 text-sm">
+                <h2 class="text-sm font-bold uppercase border-b border-slate-200 pb-2">Verifikasi Berat Paket</h2>
+
+                @if ($paket->perlu_verifikasi || $paket->berat_kg === null)
+                    <p class="text-xs text-red-500 font-medium">
+                        Paket hasil impor ini belum memiliki data berat. Isi berat aktual untuk menghitung ulang ongkir.
+                    </p>
+                    <form action="{{ route('paket.lengkapi-berat', $paket->id) }}" method="POST" class="flex gap-2">
+                        @csrf
+                        @method('PATCH')
+                        <input type="number" step="0.1" min="0.1" name="berat_kg" required placeholder="Berat (kg)..."
+                               class="flex-1 border border-black rounded-xl px-3 py-2 text-sm">
+                        <button type="submit" class="bg-black text-white text-xs font-semibold px-4 py-2 rounded-3xl cursor-pointer">
+                            Simpan Berat
+                        </button>
+                    </form>
+                @else
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Berat Aktual / Tagih</span>
+                        <span class="font-semibold">{{ $paket->berat_kg }} kg &rarr; {{ $paket->berat_tagih }} kg</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Ongkos Kirim</span>
+                        <span class="font-bold">Rp{{ number_format($paket->ongkir, 0, ',', '.') }}</span>
+                    </div>
+                @endif
+            </div>
+        </div>
+
         {{-- Log Riwayat Lengkap --}}
         <div class="border border-black rounded-2xl bg-white p-6">
             <h2 class="text-sm font-bold uppercase mb-4">Log Riwayat Perubahan Status</h2>
