@@ -20,19 +20,19 @@ class KurirTugasController extends Controller
         return Kurir::where('user_id', Auth::id())->firstOrFail();
     }
 
-    // Halaman /tugas-saya: daftar paket Dikirim milik kurir ini saja
+    // Halaman /tugas-saya daftar paket dikirim kurir ini aja
     public function index()
     {
         $kurir = $this->kurirLogin();
 
-        // 1. Tugas aktif yang sedang dibawa kurir
+        // Tugas aktif yang sedang dibawa kurir
         $pakets = Paket::with('pengirim')
             ->where('kurir_id', $kurir->id)
             ->where('status', 'Dikirim')
             ->orderBy('tanggal_masuk')
             ->get();
 
-        // 2. Paket yang sudah selesai diproses kurir (Terkirim / Gagal Kirim)
+        // Paket yang udah selesai diproses kurir terkirim atau gagal
         $riwayatTugas = Paket::with('pengirim')
             ->where('kurir_id', $kurir->id)
             ->whereIn('status', ['Terkirim', 'Gagal Kirim'])
@@ -43,7 +43,7 @@ class KurirTugasController extends Controller
         return view('kurir.tugas.index', compact('kurir', 'pakets', 'riwayatTugas'));
     }
 
-    // Halaman detail paket milik kurir (paket milik kurir lain menghasilkan 404)
+    // Halaman detail paket kurir 
     public function show($id)
     {
         $kurir = $this->kurirLogin();
@@ -61,7 +61,7 @@ class KurirTugasController extends Controller
         return view('kurir.tugas.show', compact('kurir', 'paket'));
     }
 
-    // Aksi Kurir: Tandai paket Terkirim
+    // Aksi kurir kasih tanda paket terkirim
     public function terkirim(Request $request, $id, PaketService $paketService)
     {
         $kurir = $this->kurirLogin();
@@ -106,7 +106,7 @@ class KurirTugasController extends Controller
             ->with('success', "Paket {$paket->no_resi} berhasil ditandai Terkirim.");
     }
 
-    // Aksi Kurir: Tandai paket Gagal Kirim (catatan wajib diisi)
+    // Tandai paket gagal kirim catatan wajib diisi
     public function gagal(Request $request, $id, PaketService $paketService)
     {
         $kurir = $this->kurirLogin();
@@ -155,7 +155,7 @@ class KurirTugasController extends Controller
             ->with('success', "Paket {$paket->no_resi} dicatat Gagal Kirim.");
     }
 
-    // Halaman /cod-saya: daftar paket COD Terkirim & total belum disetor
+    // Halaman /cod-saya daftar cod terkirim & total disetor
     public function cod()
     {
         $kurir = $this->kurirLogin();

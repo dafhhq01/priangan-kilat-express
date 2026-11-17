@@ -43,14 +43,14 @@ class ManajerController extends Controller
         ));
     }
 
-    // Halaman Tarif untuk Manajer (bisa ubah)
+    // Halaman tarif untuk manajer bisa ubah
     public function indexTarif()
     {
         $tarifs = TarifZona::orderBy('zona')->get();
         return view('manajer.tarif.index', compact('tarifs'));
     }
 
-    // Halaman Tarif untuk Admin (hanya lihat / read-only)
+    // Halaman tarif untuk admin read-only
     public function lihatTarifAdmin()
     {
         $tarifs = TarifZona::orderBy('zona')->get();
@@ -77,7 +77,7 @@ class ManajerController extends Controller
             ->with('success', "Tarif Zona {$tarif->zona} berhasil diperbarui dari Rp" . number_format($hargaLama, 0, ',', '.') . " menjadi Rp" . number_format($tarif->harga_per_kg, 0, ',', '.') . "/kg. Transaksi lama tetap menggunakan tarif sebelumnya.");
     }
 
-    // Data Master Read-Only untuk Manajer
+    // Data master read-only untuk manajer
     public function pelanggan(Request $request)
     {
         $query = Pelanggan::withCount('Paket')->orderBy('nama');
@@ -106,7 +106,7 @@ class ManajerController extends Controller
         return view('manajer.kurir.index', compact('kurirs'));
     }
 
-    // 3 Laporan Wajib Manajer
+    // Laporan wajib manajer
     public function laporan(Request $request)
     {
         $dari = $request->input('dari', now()->startOfMonth()->toDateString());
@@ -116,7 +116,7 @@ class ManajerController extends Controller
             [$dari, $sampai] = [$sampai, $dari];
         }
 
-        // 1. Laporan Pengiriman per Status (menurut tanggal_masuk pada periode laporan)
+        // Laporan pengiriman per status menurut tanggal_masuk pada periode laporan
         $daftarStatus = ['Diterima', 'Transit', 'Dikirim', 'Terkirim', 'Gagal Kirim', 'Retur'];
         $jumlahPerStatusRaw = Paket::whereBetween('tanggal_masuk', [$dari, $sampai])
             ->select('status', DB::raw('COUNT(*) as total'))
@@ -132,7 +132,7 @@ class ManajerController extends Controller
             $totalPaketPeriode += $jml;
         }
 
-        // 2. Pendapatan per Zona (jumlah ongkir + biaya_cod semua paket masuk pada periode laporan, apa pun status akhirnya)
+        // Pendapatan per zona jumlah ongkir + biaya_cod semua paket masuk pada periode laporan, apa pun status akhirnya
         $pendapatanRaw = Paket::whereBetween('tanggal_masuk', [$dari, $sampai])
             ->select(
                 'zona',
@@ -179,7 +179,7 @@ class ManajerController extends Controller
             $grandPendapatan += $pendapatan;
         }
 
-        // 3. Rekap COD per Kurir (semua paket Terkirim sampai hari ini, TIDAK dibatasi periode laporan)
+        // Rekap cod per kurir semua paket terkirim sampai hari ini, tanpa batasan periode laporan
         $rekapCodKurir = Kurir::orderBy('kode')
             ->withSum([
                 'pakets as cod_belum_setor' => fn ($q) => $q

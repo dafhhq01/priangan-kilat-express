@@ -93,7 +93,7 @@ class PaketController extends Controller
         return view('admin.paket.edit', compact('paket', 'kurirs'));
     }
 
-    // Ubah status: Diterima -> Transit
+    // Ubah status diterima ke transit
     public function transit(Request $request, $id)
     {
         $request->validate([
@@ -133,7 +133,7 @@ class PaketController extends Controller
             ->with('success', 'Status paket berhasil diperbarui menjadi Transit.');
     }
 
-    // Ubah status: Transit atau Gagal Kirim (ke-1) -> Dikirim (tugaskan kurir)
+    // Ubah status transit atau gagal kirim ke 1 ke dikirim 
     public function tugaskan(Request $request, $id)
     {
         $request->validate([
@@ -200,7 +200,7 @@ class PaketController extends Controller
             ->with('success', "Paket berhasil ditugaskan ke kurir {$kurir->nama} ({$kurir->kode}).");
     }
 
-    // Ubah status: Gagal Kirim (ke-2) -> Retur
+    // Ubah status gagal kirim ke 2 ke retur
     public function retur(Request $request, $id)
     {
         $request->validate([
@@ -241,7 +241,7 @@ class PaketController extends Controller
     }
 
 
-    // Halaman Penugasan Massal: otomatis tampilkan paket Transit & Gagal Kirim (< 2x)
+    // Halaman penugasan massal, ada keterangan paket berapa kali gagal kirim
     public function halamanPenugasan()
     {
         $pakets = Paket::with(['pengirim', 'kurir'])
@@ -263,7 +263,7 @@ class PaketController extends Controller
         return view('admin.paket.penugasan', compact('pakets', 'kurirs'));
     }
 
-    // Proses Penugasan Massal ke Kurir
+    // Penugasan massal ke kurir
     public function prosesPenugasanMassal(Request $request)
     {
         $request->validate([
@@ -296,7 +296,7 @@ class PaketController extends Controller
             }
         }
 
-        // Cek batas maksimal 20 paket aktif (muatan sekarang + jumlah paket yang baru dicentang)
+        // Cek batas maksimal 20 paket aktif muatan sekarang + jumlah paket yang baru dicentang
         $batas_maksimal = (int) ($kurir->batas_paket ?: 20);
         $muatan_aktif = Paket::where('kurir_id', $kurir->id)
             ->where('status', 'Dikirim')
@@ -342,7 +342,7 @@ class PaketController extends Controller
             ->with('success', $pakets->count() . " paket berhasil ditugaskan ke kurir {$kurir->nama} ({$kurir->kode}).");
     }
 
-    // Terima Setoran COD dari Kurir (khusus paket COD berstatus Terkirim, hanya bisa 1 kali)
+    // Terima setoran cod dari kurir khusus paket cod berstatus terkirim, hanya bisa 1 kali
     public function setorCod(Request $request, $id)
     {
         $paket = Paket::findOrFail($id);
@@ -371,7 +371,7 @@ class PaketController extends Controller
             PaketRiwayat::create([
                 'paket_id' => $paket->id,
                 'status_dari' => $paket->status,
-                'status' => $paket->status, // Status paket tetap Terkirim
+                'status' => $paket->status, // Status tetep terkirim
                 'pelaku_id' => $user->id,
                 'pelaku_peran' => $user->peran,
                 'kurir_tujuan_id' => $paket->kurir_id,
@@ -385,7 +385,7 @@ class PaketController extends Controller
             ->with('success', 'Setoran COD sebesar Rp' . number_format($paket->nilai_cod, 0, ',', '.') . ' berhasil dicatat.');
     }
 
-    // Lengkapi Berat Kosong (hasil impor CSV yang perlu_verifikasi = true)
+    // Isi berat kosong hasil impor csv | perlu_verifikasi = true
     public function lengkapiBerat(Request $request, $id, OngkirService $ongkirService)
     {
         $request->validate([
@@ -432,7 +432,7 @@ class PaketController extends Controller
     }
 
 
-    // Halaman Setoran COD Massal & Daftar Paket Perlu Verifikasi Berat
+    // Halaman setoran cod massal & daftar paket perlu verifikasi berat
     public function halamanSetoranCod(Request $request)
     {
         $queryCod = Paket::with(['pengirim', 'kurir'])
@@ -460,7 +460,7 @@ class PaketController extends Controller
         return view('admin.paket.setoran-cod', compact('paketCod', 'paketPerluBerat', 'kurirs'));
     }
 
-    // Proses Terima Setoran COD Massal
+    // Terima setoran cod massal
     public function prosesSetoranCodMassal(Request $request)
     {
         $request->validate([
@@ -493,7 +493,7 @@ class PaketController extends Controller
                 PaketRiwayat::create([
                     'paket_id' => $paket->id,
                     'status_dari' => $paket->status,
-                    'status' => $paket->status, // Status paket tetap Terkirim
+                    'status' => $paket->status, // Status tetep terkirim
                     'pelaku_id' => $user->id,
                     'pelaku_peran' => $user->peran,
                     'kurir_tujuan_id' => $paket->kurir_id,

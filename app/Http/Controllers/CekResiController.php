@@ -23,7 +23,7 @@ class CekResiController extends Controller
             if (! $paket) {
                 $tidakDitemukan = true;
             } else {
-                // Susun data aman di server: tanpa alamat, tanpa pengirim, tanpa COD, tanpa nama staf
+                // Susun data aman di server, tanpa alamat, tanpa pengirim, tanpa COD, tanpa nama staf
                 $hasil = [
                     'no_resi' => $paket->no_resi,
                     'tanggal_masuk' => $paket->tanggal_masuk->format('d M Y'),
