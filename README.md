@@ -52,5 +52,6 @@ Sebagai asisten untuk membantu hal hal yang lebih ringan pencarian syntax
 
 4. User pencatat paket bisa jadi opsional kalo kasus nya import data csv yang ga ada data pencatat nya, kecuali penyetor langsung (admin)
 
-4. Penambahan pembersih kota, kab atau kabupaten di service WilayahClient menggunakan trim
+5. Penambahan pembersih kota, kab atau kabupaten di service WilayahClient menggunakan trim
 
+6. Membantu nemerjemahkan kebutuhan menjadi code yang benar benar belum dipahami dan dipelajari
