@@ -55,12 +55,6 @@ Route::middleware(['auth', 'wajib.ganti.password'])->group(function () {
     });
 
     Route::middleware('peran:kurir')->group(function () {
-        Route::get('/kurir/tugas', function () {
-            return view('kurir.tugas');
-        })->name('kurir.tugas');
-    });
-
-    Route::middleware('peran:kurir')->group(function () {
         Route::get('/tugas-saya', [KurirTugasController::class, 'index'])->name('kurir.tugas.index');
         Route::get('/tugas-saya/{id}', [KurirTugasController::class, 'show'])->name('kurir.tugas.show');
         Route::patch('/tugas-saya/{id}/terkirim', [KurirTugasController::class, 'terkirim'])->name('kurir.tugas.terkirim');

@@ -52,7 +52,7 @@ class AuthController extends Controller
         }elseif ($peran === 'manajer') {
             return redirect()->route('manajer.dashboard');
         }elseif ($peran === 'kurir') {
-            return redirect()->route('kurir.tugas');
+            return redirect()->route('kurir.tugas.index');
         }
 
         return redirect('/');
