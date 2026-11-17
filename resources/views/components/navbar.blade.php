@@ -1,12 +1,12 @@
 <nav class="border-b border-black bg-white">
     <div class="flex justify-between h-[60px] items-center px-10">
-        {{-- Kiri: Brand --}}
+        {{-- Semua --}}
         <a class="uppercase font-bold tracking-tight" href="{{ route('beranda') }}">
             Priangan Kilat Express
         </a>
 
         @guest
-            {{-- Kanan untuk Tamu --}}
+            {{-- Publik --}}
             <div class="flex items-center gap-6">
                 <a class="text-sm hover:underline" href="{{ route('beranda') }}">Beranda</a>
                 <a class="text-sm hover:underline" href="{{ route('beranda') }}">Cek Resi</a>
@@ -21,7 +21,7 @@
                 $peran = is_object(auth()->user()->peran) ? auth()->user()->peran->value : auth()->user()->peran;
             @endphp
 
-            {{-- Tengah: Navigasi Sesuai Peran --}}
+            {{-- Navigasi sesuai peran --}}
             <div class="flex items-center justify-center gap-6 text-sm font-medium">
                 @if ($peran === 'admin')
                     <a class="hover:underline" href="{{ route('admin.dashboard') }}">Dashboard</a>
@@ -30,6 +30,7 @@
                     <a class="hover:underline" href="{{ route('paket.setoran-cod') }}">Tindakan</a>
                     <a class="hover:underline" href="{{ route('admin.pelanggan.index') }}">Pelanggan</a>
                     <a class="hover:underline" href="{{ route('admin.kurir.index') }}">Kurir</a>
+                    <a class="hover:underline" href="{{ route('admin.tarif.index') }}">Tarif Zona</a>
                     <a class="hover:underline" href="{{ route('paket.create') }}">Input Paket</a>
                     <a class="hover:underline" href="{{ route('admin.impor.index') }}">Impor CSV</a>
                 @elseif ($peran === 'manajer')
@@ -44,7 +45,7 @@
                 @endif
             </div>
 
-            {{-- Kanan: Info Akun & Logout --}}
+            {{-- Info akun & logout --}}
             <div class="flex items-center gap-3">
                 <a href="{{ route('password.edit') }}" class="text-xs underline text-slate-600">
                     Password
