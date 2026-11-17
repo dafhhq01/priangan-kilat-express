@@ -42,7 +42,7 @@ class ImporAwalService
             'kurir_dikosongkan' => 0,
         ];
 
-        // Baca dan validasi header tiap CSV sebelum transaksi database dimulai
+        // Baca dan validasi header tiap csv sebelum masuk transaksi database 
         $barisKurir = $fileKurir ? $this->bacaCsv($fileKurir, ['kode', 'nama', 'telepon'], 'kurir.csv') : [];
         $barisPelanggan = $filePelanggan ? $this->bacaCsv($filePelanggan, ['nama', 'telepon', 'alamat', 'kota'], 'pelanggan.csv') : [];
         $barisPaket = $filePaket ? $this->bacaCsv($filePaket, [
@@ -59,7 +59,7 @@ class ImporAwalService
             'nilai_cod',
         ], 'paket_historis.csv') : [];
 
-        // Panggil API Pusat Wilayah di luar transaksi database (cukup 1x per kota unik)
+        // Panggil api pusat wilayah di luar transaksi database cukup 1 kali per kota unik
         $cacheZona = [];
         foreach ($barisPaket as $row) {
             $kota = $this->rapikanNama($row['kota_tujuan']);
@@ -85,7 +85,7 @@ class ImporAwalService
             $tarifPerZona,
             &$hasil
         ) {
-            // 1. Impor Kurir (harus pertama)
+            // Impor kurir
             foreach ($barisKurir as $row) {
                 $kode = strtoupper(trim($row['kode']));
                 $nama = $this->rapikanNama($row['nama']);
@@ -124,7 +124,7 @@ class ImporAwalService
                 $hasil['kurir_diproses']++;
             }
 
-            // 2. Impor Pelanggan (kedua)
+            // Impor pelanggan
             foreach ($barisPelanggan as $row) {
                 $nama = $this->rapikanNama($row['nama']);
                 $telepon = Telepon::normalisasi($row['telepon']);
@@ -143,7 +143,7 @@ class ImporAwalService
                 $hasil['pelanggan_diproses']++;
             }
 
-            // 3. Impor Paket Historis (ketiga)
+            // Impor paket histori
             if (! empty($barisPaket)) {
                 $petaPelanggan = [];
                 foreach (Pelanggan::all(['id', 'nama']) as $p) {
@@ -157,7 +157,7 @@ class ImporAwalService
                 foreach ($barisPaket as $row) {
                     $noResi = strtoupper(trim($row['no_resi']));
 
-                    // Lewati jika nomor resi ganda
+                    // Lewati kalo resi ganda
                     if (Paket::where('no_resi', $noResi)->exists()) {
                         $hasil['duplikat_dilewati']++;
                         continue;
@@ -183,7 +183,7 @@ class ImporAwalService
                     $nilaiCod = (int) trim($row['nilai_cod'] ?: '0');
                     $biayaCod = $this->ongkirService->biayaCod($nilaiCod);
 
-                    // Cek berat kosong (perlu verifikasi Admin)
+                    // Cek berat kosong perlu verifikasi admin
                     $beratMentah = trim((string) $row['berat_kg']);
                     if ($beratMentah === '') {
                         $beratKg = null;
@@ -198,7 +198,7 @@ class ImporAwalService
                         $perluVerifikasi = false;
                     }
 
-                    // Paket berstatus Diterima dan Transit belum memiliki kurir
+                    // Paket status diterima dan transit belum memiliki kurir
                     $kurirId = null;
                     if (in_array($status, ['Diterima', 'Transit'], true)) {
                         if (trim((string) $row['kode_kurir']) !== '') {
@@ -274,7 +274,7 @@ class ImporAwalService
             throw new RuntimeException("Berkas {$labelFile} kosong atau format CSV tidak valid.");
         }
 
-        // Bersihkan karakter UTF-8 BOM jika ada
+        // Bersihin karakter UTF-8 BOM kalo ada
         $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
         $header = array_map(fn ($col) => trim((string) $col), $header);
 
