@@ -18,6 +18,7 @@ class WajibGantiPasswordMiddleware
         $user = $request->user();
 
         if($user && $user->wajib_ganti_password) {
+            // Redirect ganti password menggunakan routeIs
             if (! $request->routeIs('password.edit', 'password.update', 'logout')) {
                 return redirect()->route('password.edit')->with('error', 'Silahkan ganti password bawaan anda terlebih dahulu');
             }    
