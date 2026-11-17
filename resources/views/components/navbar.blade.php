@@ -27,7 +27,7 @@
                     <a class="hover:underline" href="{{ route('admin.dashboard') }}">Dashboard</a>
                     <a class="hover:underline" href="{{ route('paket.index') }}">Daftar Paket</a>
                     <a class="hover:underline" href="{{ route('paket.penugasan') }}">Penugasan Kurir</a>
-                    <a class="hover:underline" href="{{ route('paket.setoran-cod') }}">Setoran COD</a>
+                    <a class="hover:underline" href="{{ route('paket.setoran-cod') }}">Tindakan</a>
                     <a class="hover:underline" href="{{ route('paket.create') }}">Input Paket</a>
                     <a class="hover:underline" href="{{ route('admin.impor.index') }}">Impor CSV</a>
                 @elseif ($peran === 'manajer')
