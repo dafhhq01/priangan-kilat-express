@@ -18,21 +18,24 @@ class ResiGenerator
 
     public function buat(CarbonInterface $tanggal): string
     {
-        $tanggalStr = $tanggal->toDateString(); // Format: YYYY-MM-DD
+        // Ubah format objek ke yyyy-mm-dd
+        $tanggalStr = $tanggal->toDateString(); 
+        // Ambil 2 digit tahun, bulan, tanggal
         $prefix = 'PKE-' . $tanggal->format('ymd') . '-';
 
-        // Kunci baris hari ini agar dua request bersamaan tidak mendapat nomor urut yang sama
+        // Kunci baris hari ini agar dua request bersamaan tidak mendapat nomor urut yang sama untuk penggunaan di DB:transaction
         $resiHarian = ResiHarian::where('tanggal', $tanggalStr)
             ->lockForUpdate()
             ->first();
 
         if (! $resiHarian) {
-            // Cek nomor terbesar yang sudah ada di tabel pakets untuk hari ini (jaga-jaga data historis)
+            // Cek resi sudah ada di tabel pakets untuk hari ini, takut ada data hasil impor
             $resiTerakhir = Paket::where('no_resi', 'like', $prefix . '%')
                 ->orderByDesc('no_resi')
                 ->value('no_resi');
 
             $nomorAwal = 0;
+            // Ambil 4 digit paling belakang
             if ($resiTerakhir) {
                 $nomorAwal = (int) substr($resiTerakhir, -4);
             }
@@ -48,12 +51,14 @@ class ResiGenerator
                 ->first();
         }
 
+        // Increment resi
         $nomorBerikutnya = $resiHarian->nomor_terakhir + 1;
 
         $resiHarian->update([
             'nomor_terakhir' => $nomorBerikutnya,
         ]);
 
+        // Format 4 digit dengan 3 digit 0 didepan nya
         return $prefix . str_pad((string) $nomorBerikutnya, 4, '0', STR_PAD_LEFT);
     }
 }
