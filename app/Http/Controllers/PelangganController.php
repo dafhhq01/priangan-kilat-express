@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 
 use App\Models\Pelanggan;
+use App\Services\Telepon;
 use Illuminate\Validation\Rule;
 
 class PelangganController extends Controller
@@ -34,14 +35,23 @@ class PelangganController extends Controller
 
     public function store(Request $request)
     {
-        $teleponNormal = $this->normalisasiTelepon((string) $request->telepon);
+        $teleponNormal = Telepon::normalisasi((string) $request->telepon);
         $request->merge(['telepon' => $teleponNormal]);
 
         $validated = $request->validate([
-            'nama' => 'required|string|max:120',
-            'telepon' => 'required|string|min:9|max:20|unique:pelanggans,telepon',
+            'nama'    => 'required|string|max:120',
+            'telepon' => [
+                'required',
+                'string',
+                'unique:pelanggans,telepon',
+                function ($attribute, $value, $fail) {
+                    if (! Telepon::valid($value)) {
+                        $fail('Format nomor telepon tidak valid (gunakan nomor seluler 08..., 10–13 digit).');
+                    }
+                },
+            ],
             'alamat' => 'required|string|max:255',
-            'kota' => 'required|string|max:100',
+            'kota'   => 'required|string|max:100',
         ], [
             'telepon.unique' => 'Nomor telepon pelanggan ini sudah terdaftar.',
         ]);
@@ -60,20 +70,23 @@ class PelangganController extends Controller
 
     public function update(Request $request, Pelanggan $pelanggan)
     {
-        $teleponNormal = $this->normalisasiTelepon((string) $request->telepon);
+        $teleponNormal = Telepon::normalisasi((string) $request->telepon);
         $request->merge(['telepon' => $teleponNormal]);
 
         $validated = $request->validate([
-            'nama' => 'required|string|max:120',
+            'nama'    => 'required|string|max:120',
             'telepon' => [
                 'required',
                 'string',
-                'min:9',
-                'max:20',
                 Rule::unique('pelanggans', 'telepon')->ignore($pelanggan->id),
+                function ($attribute, $value, $fail) {
+                    if (! Telepon::valid($value)) {
+                        $fail('Format nomor telepon tidak valid (gunakan nomor seluler 08..., 10–13 digit).');
+                    }
+                },
             ],
             'alamat' => 'required|string|max:255',
-            'kota' => 'required|string|max:100',
+            'kota'   => 'required|string|max:100',
         ], [
             'telepon.unique' => 'Nomor telepon tersebut sudah digunakan pelanggan lain.',
         ]);

@@ -365,7 +365,7 @@ class PaketController extends Controller
         DB::transaction(function () use ($paket, $user, $kurirInfo) {
             $paket->update([
                 'disetor_at' => now(),
-                'penerima_setoran_id' => $user->id,
+                'penyetor_id' => $user->id,
             ]);
 
             PaketRiwayat::create([
@@ -487,7 +487,7 @@ class PaketController extends Controller
 
                 $paket->update([
                     'disetor_at' => now(),
-                    'penerima_setoran_id' => $user->id,
+                    'penyetor_id' => $user->id,
                 ]);
 
                 PaketRiwayat::create([

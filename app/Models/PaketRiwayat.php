@@ -26,6 +26,6 @@ class PaketRiwayat extends Model
     }
 
     public function kurirTujuan(): BelongsTo {
-        return $this->belongsTo(Kurir::class, 'kurir_tujuan');
+        return $this->belongsTo(Kurir::class, 'kurir_tujuan_id');
     }
 }

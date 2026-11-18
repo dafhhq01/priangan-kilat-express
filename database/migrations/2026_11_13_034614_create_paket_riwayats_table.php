@@ -16,8 +16,8 @@ return new class extends Migration
             $table->foreignId('paket_id')->constrained('pakets');
             $table->foreignId('pelaku_id')->nullable()->constrained('users');
             $table->foreignId('kurir_tujuan_id')->nullable()->constrained('kurirs');
-            $table->enum('status_dari', ['Diterima', 'Transit','Dikirim', 'Terkirim', 'Gagal kirim', 'Retur'])->nullable();
-            $table->enum('status', ['Diterima', 'Transit','Dikirim', 'Terkirim', 'Gagal kirim', 'Retur']);
+            $table->enum('status_dari', ['Diterima', 'Transit', 'Dikirim', 'Terkirim', 'Gagal Kirim', 'Retur'])->nullable();
+            $table->enum('status', ['Diterima', 'Transit', 'Dikirim', 'Terkirim', 'Gagal Kirim', 'Retur']);
             $table->string('pelaku_peran');
             $table->string('catatan');
             $table->timestamps();
