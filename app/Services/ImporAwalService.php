@@ -14,6 +14,19 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
 
+class ZonaManualPerluDitentukanException extends RuntimeException
+{
+    /**
+     * @param array<int, string> $daftarKota
+     */
+    public function __construct(
+        public array $daftarKota,
+        string $message = 'Sebagian kota memerlukan penentuan zona manual.'
+    ) {
+        parent::__construct($message);
+    }
+}
+
 class ImporAwalService
 {
     /**
@@ -26,12 +39,14 @@ class ImporAwalService
     ) {}
 
     /**
+     * @param array<string, int|string> $zonaManualKota Mapping nama kota ke zona 1, 2, 3
      * @return array<string, int>
      */
     public function proses(
         ?UploadedFile $fileKurir,
         ?UploadedFile $filePelanggan,
-        ?UploadedFile $filePaket
+        ?UploadedFile $filePaket,
+        array $zonaManualKota = []
     ): array {
         $hasil = [
             'kurir_diproses' => 0,
@@ -40,6 +55,7 @@ class ImporAwalService
             'duplikat_dilewati' => 0,
             'perlu_verifikasi' => 0,
             'kurir_dikosongkan' => 0,
+            'zona_manual' => 0,
         ];
 
         // Baca dan validasi header tiap csv sebelum masuk transaksi database 
@@ -59,19 +75,49 @@ class ImporAwalService
             'nilai_cod',
         ], 'paket_historis.csv') : [];
 
-        // Panggil api pusat wilayah di luar transaksi database cukup 1 kali per kota unik
+        // Normalisasikan mapping zona manual per-kota (case-insensitive)
+        $mappingZonaBersih = [];
+        foreach ($zonaManualKota as $k => $z) {
+            $kunci = mb_strtolower($this->rapikanNama((string) $k));
+            if (in_array((int) $z, [1, 2, 3], true)) {
+                $mappingZonaBersih[$kunci] = (int) $z;
+            }
+        }
+
+        // Panggil api pusat wilayah di luar transaksi database per kota unik
         $cacheZona = [];
+        $cacheZonaManual = [];
+        $kotaGagal = [];
+
         foreach ($barisPaket as $row) {
             $kota = $this->rapikanNama($row['kota_tujuan']);
             $kunciKota = mb_strtolower($kota);
 
             if (! array_key_exists($kunciKota, $cacheZona)) {
-                $zona = $this->wilayahClient->cariZona($kota);
-                if ($zona === null) {
-                    throw new RuntimeException("Gagal menentukan zona untuk kota '{$kota}' dari layanan Pusat Wilayah. Pastikan API aktif lalu ulangi impor.");
+                // Cek udah ditentuin sama admin manual per kota
+                if (isset($mappingZonaBersih[$kunciKota])) {
+                    $cacheZona[$kunciKota] = $mappingZonaBersih[$kunciKota];
+                    $cacheZonaManual[$kunciKota] = true;
+                    continue;
                 }
-                $cacheZona[$kunciKota] = $zona;
+
+                // Kalo belum, coba ambil dari layanan wilayah
+                $zona = $this->wilayahClient->cariZona($kota);
+                if ($zona !== null && in_array((int) $zona, [1, 2, 3], true)) {
+                    $cacheZona[$kunciKota] = (int) $zona;
+                    $cacheZonaManual[$kunciKota] = false;
+                } else {
+                    $kotaGagal[$kunciKota] = $kota;
+                }
             }
+        }
+
+        // Jika ada kota yang belum ditentukan zonanya, lempar exception dengan daftar kota
+        if (! empty($kotaGagal)) {
+            throw new ZonaManualPerluDitentukanException(
+                array_values($kotaGagal),
+                'Sebagian kota tujuan belum dapat ditentukan zonanya dari layanan wilayah. Silakan pilih zona untuk masing-masing kota.'
+            );
         }
 
         // Ambil daftar tarif zona saat ini
@@ -82,6 +128,7 @@ class ImporAwalService
             $barisPelanggan,
             $barisPaket,
             $cacheZona,
+            $cacheZonaManual,
             $tarifPerZona,
             &$hasil
         ) {
@@ -212,6 +259,11 @@ class ImporAwalService
                     $tanggalMasuk = trim($row['tanggal_terima']);
                     $disetorAt = $status === 'Terkirim' ? $tanggalMasuk . ' 17:00:00' : null;
 
+                    $isZonaManual = $cacheZonaManual[mb_strtolower($kotaTujuan)] ?? false;
+                    if ($isZonaManual) {
+                        $hasil['zona_manual']++;
+                    }
+
                     $paket = Paket::create([
                         'pelanggan_id' => $pelangganId,
                         'kurir_id' => $kurirId,
@@ -225,7 +277,7 @@ class ImporAwalService
                         'penerima_alamat' => null,
                         'kota_tujuan' => $kotaTujuan,
                         'zona' => $zona,
-                        'zona_manual' => false,
+                        'zona_manual' => $isZonaManual,
                         'berat_kg' => $beratKg,
                         'berat_tagih' => $beratTagih,
                         'perlu_verifikasi' => $perluVerifikasi,
@@ -238,6 +290,10 @@ class ImporAwalService
                         'jumlah_gagal' => 0,
                     ]);
 
+                    $catatanRiwayat = $isZonaManual
+                        ? "Data awal hasil impor CSV (zona manual: {$zona})."
+                        : 'Data awal hasil impor CSV.';
+
                     PaketRiwayat::create([
                         'paket_id' => $paket->id,
                         'status_dari' => null,
@@ -245,7 +301,7 @@ class ImporAwalService
                         'pelaku_id' => null,
                         'pelaku_peran' => 'sistem',
                         'kurir_tujuan_id' => $kurirId,
-                        'catatan' => 'Data awal hasil impor CSV.',
+                        'catatan' => $catatanRiwayat,
                         'created_at' => $tanggalMasuk . ' 08:00:00',
                     ]);
 

@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Log; // Simpen log di storage/log/laravel.log
 
 class WilayahClient
 {
+    // Tanda layanan mati, biar ga timeout berulang di request berikutnya
+    private bool $layananOffline = false;
+
     /**
      * Create a new class instance.
      */
@@ -17,6 +20,11 @@ class WilayahClient
 
     public function cariZona(string $kota): ?int // Nullable integer untuk return
     {
+        // Cek request sebelumnya, kalo koneksi udah gagal, return null tanpa nunggu timeout lagi
+        if ($this->layananOffline) {
+            return null;
+        }
+
         // Ilangin spasi dan awalan "Kota ", "Kab. ", atau "Kabupaten " 
         $kotaBersih = trim(preg_replace('/^(kota|kabupaten|kab\.?)\s+/i', '', trim($kota))); // ^ mencocokkan kata, s+ spasi, i case insensitif
 
@@ -33,8 +41,8 @@ class WilayahClient
             $response = Http::withHeaders([
                 'X-API-Key' => $apiKey,
             ])
-                ->connectTimeout(3) // Batasan connect
-                ->timeout(5) // Batasan request
+                ->connectTimeout(2) // Batasan waktu koneksi (2 detik)
+                ->timeout(3) // Batasan waktu respon (3 detik)
                 ->get($baseUrl . '/wilayah', [
                     'kota' => $kotaBersih,
                 ]);
@@ -75,10 +83,12 @@ class WilayahClient
 
             return (int) $zona;
         
-        // Tangkap semua error
+        // Tangkap semua error koneksi (timeout, connection refused, host unreachable, dll)
         } catch (\Throwable $e) {
-            // Liat koneksi putus, DNS error, atau timeout agar aplikasi tidak crash
-            Log::error('Gagal terhubung ke layanan wilayah', [
+            // Tandai layanan sedang offline agar kota-kota berikutnya tidak perlu menunggu timeout lagi
+            $this->layananOffline = true;
+
+            Log::error('Gagal terhubung ke layanan wilayah (layanan ditandai offline untuk request ini)', [
                 'kota' => $kotaBersih,
                 'pesan' => $e->getMessage(),
             ]);
