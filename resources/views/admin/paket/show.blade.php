@@ -1,7 +1,7 @@
 <x-layout :title="'Resi ' . $paket->no_resi">
     <section class="max-w-3xl mx-auto py-10 px-4 space-y-6">
         <div class="flex items-center justify-between">
-            <a href="{{ route('paket.index') }}" class="text-sm underline">&larr; Kembali ke Daftar Paket</a>
+            <a href="{{ route('paket.index') }}" class="text-sm underline text-slate-600 hover:text-black">&larr; Kembali ke Daftar Paket</a>
             <a href="{{ route('paket.create') }}" class="bg-black text-white text-xs font-semibold px-4 py-2 rounded-3xl">+ Input Paket Baru</a>
         </div>
 
@@ -11,10 +11,22 @@
                 <div>
                     <p class="text-xs uppercase tracking-widest text-slate-400">Priangan Kilat Express — Struk Pengiriman</p>
                     <h1 class="text-3xl font-bold mt-1">{{ $paket->no_resi }}</h1>
-                    <p class="text-xs text-slate-500 mt-1">Layanan: <span class="uppercase"> {{ $paket->layanan }} </span> </p>
-                    <p class="text-xs text-slate-500 mt-1">Tanggal Masuk: {{ $paket->tanggal_masuk->format('d M Y') }}</p>
+                    <div class="flex items-center gap-2 mt-2">
+                        <span class="text-xs text-slate-500">Status Layanan:</span>
+                        @if (strtolower($paket->layanan) === 'express')
+                            <span class="inline-block bg-purple-100 text-purple-900 border border-purple-400 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase">
+                                Express (+50%)
+                            </span>
+                        @else
+                            <span class="inline-block bg-slate-100 text-slate-800 border border-slate-400 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase">
+                                Reguler
+                            </span>
+                        @endif
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">Tanggal Masuk Loket: {{ $paket->tanggal_masuk->format('d M Y') }}</p>
                 </div>
                 <div class="text-right space-y-1">
+                    <p class="text-xs text-slate-500 mb-1">Status Paket:</p>
                     @if ($paket->status === 'Terkirim')
                         <span class="inline-block border border-green-500 text-green-500 px-3 py-1 rounded-full text-xs font-bold uppercase">
                             {{ $paket->status }}
@@ -55,7 +67,7 @@
                 </div>
             </div>
 
-            {{-- Rincian Biaya (Snapshot) --}}
+            {{-- Rincian Biaya Snapshot --}}
             <div class="py-5 space-y-2 text-sm">
                 <div class="flex justify-between">
                     <span class="text-slate-500">Layanan / Berat Aktual / Berat Tagih</span>

@@ -44,7 +44,7 @@ class KurirTugasController extends Controller
     }
 
     // Halaman detail paket kurir 
-    public function show($id)
+    public function show(int $id)
     {
         $kurir = $this->kurirLogin();
 
@@ -62,7 +62,7 @@ class KurirTugasController extends Controller
     }
 
     // Aksi kurir kasih tanda paket terkirim
-    public function terkirim(Request $request, $id, PaketService $paketService)
+    public function terkirim(Request $request, int $id, PaketService $paketService)
     {
         $kurir = $this->kurirLogin();
         $paket = Paket::findOrFail($id);
@@ -107,7 +107,7 @@ class KurirTugasController extends Controller
     }
 
     // Tandai paket gagal kirim catatan wajib diisi
-    public function gagal(Request $request, $id, PaketService $paketService)
+    public function gagal(Request $request, int $id, PaketService $paketService)
     {
         $kurir = $this->kurirLogin();
         $paket = Paket::findOrFail($id);

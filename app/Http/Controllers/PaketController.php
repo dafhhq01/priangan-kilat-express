@@ -75,7 +75,7 @@ class PaketController extends Controller
         return view('admin.paket.show', compact('paket'));
     }
 
-    public function edit($id)
+    public function edit(int $id)
     {
         $paket = Paket::with([
             'pengirim',
@@ -94,7 +94,7 @@ class PaketController extends Controller
     }
 
     // Ubah status diterima ke transit
-    public function transit(Request $request, $id)
+    public function transit(Request $request, int $id)
     {
         $request->validate([
             'catatan' => 'nullable|string|max:255',
@@ -134,7 +134,7 @@ class PaketController extends Controller
     }
 
     // Ubah status transit atau gagal kirim ke 1 ke dikirim 
-    public function tugaskan(Request $request, $id)
+    public function tugaskan(Request $request, int $id)
     {
         $request->validate([
             'kurir_id' => 'required|exists:kurirs,id',
@@ -201,7 +201,7 @@ class PaketController extends Controller
     }
 
     // Ubah status gagal kirim ke 2 ke retur
-    public function retur(Request $request, $id)
+    public function retur(Request $request, int $id)
     {
         $request->validate([
             'catatan' => 'nullable|string|max:255',
@@ -343,7 +343,7 @@ class PaketController extends Controller
     }
 
     // Terima setoran cod dari kurir khusus paket cod berstatus terkirim, hanya bisa 1 kali
-    public function setorCod(Request $request, $id)
+    public function setorCod(Request $request, int $id)
     {
         $paket = Paket::findOrFail($id);
 
@@ -386,7 +386,7 @@ class PaketController extends Controller
     }
 
     // Isi berat kosong hasil impor csv | perlu_verifikasi = true
-    public function lengkapiBerat(Request $request, $id, OngkirService $ongkirService)
+    public function lengkapiBerat(Request $request, int $id, OngkirService $ongkirService)
     {
         $request->validate([
             'berat_kg' => 'required|numeric|min:0.1|max:500',
@@ -470,9 +470,11 @@ class PaketController extends Controller
             'paket_ids.required' => 'Pilih minimal satu paket COD yang disetor.',
         ]);
 
+        /** @var \Illuminate\Database\Eloquent\Collection<int, Paket> $pakets */
         $pakets = Paket::with('kurir')->whereIn('id', $request->paket_ids)->get();
 
         foreach ($pakets as $paket) {
+            /** @var Paket $paket */
             if ($paket->nilai_cod <= 0 || $paket->status !== 'Terkirim' || $paket->disetor_at !== null) {
                 return back()->with('error', "Paket {$paket->no_resi} tidak valid atau sudah pernah disetor sebelumnya.");
             }
@@ -483,6 +485,7 @@ class PaketController extends Controller
 
         DB::transaction(function () use ($pakets, $user) {
             foreach ($pakets as $paket) {
+                /** @var Paket $paket */
                 $kurirInfo = $paket->kurir ? "{$paket->kurir->nama} ({$paket->kurir->kode})" : 'Kurir';
 
                 $paket->update([

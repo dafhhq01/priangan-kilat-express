@@ -97,19 +97,4 @@ class PelangganController extends Controller
             ->route('admin.pelanggan.index')
             ->with('success', "Data pelanggan {$pelanggan->nama} berhasil diperbarui.");
     }
-
-    private function normalisasiTelepon(string $telepon): string
-    {
-        $angka = preg_replace('/\D+/', '', $telepon);
-
-        if (str_starts_with($angka, '0')) {
-            return '62' . substr($angka, 1);
-        }
-
-        if (str_starts_with($angka, '8')) {
-            return '62' . $angka;
-        }
-
-        return $angka;
-    }
 }

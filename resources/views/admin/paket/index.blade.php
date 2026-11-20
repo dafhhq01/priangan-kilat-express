@@ -57,8 +57,19 @@
                                     <span>{{ $paket->penerima_nama }}</span>
                                 </td>
                                 <td class="p-3">{{ $paket->kota_tujuan }} (Z{{ $paket->zona }})</td>
-                                <td class="p-3 uppercase text-xs">{{ $paket->layanan }} ({{ $paket->berat_tagih ?? '?' }} kg)</td>
-                                <td class="p-3">Rp{{ number_format($paket->totalBayarLoket(), 0, ',', '.') }}</td>
+                                <td class="p-3 text-xs">
+                                    @if (strtolower($paket->layanan) === 'express')
+                                        <span class="text-black py-0.5 rounded-full text-[11px] font-bold uppercase inline-block">
+                                            Express
+                                        </span>
+                                    @else
+                                        <span class="text-black py-0.5 rounded-full text-[11px] font-semibold uppercase inline-block">
+                                            Reguler
+                                        </span>
+                                    @endif
+                                    <span class="block text-slate-500 text-[11px] mt-0.5">{{ $paket->berat_tagih ?? '?' }} kg</span>
+                                </td>
+                                <td class="p-3 font-semibold">Rp{{ number_format($paket->totalBayarLoket(), 0, ',', '.') }}</td>
                                 <td class="p-3">
                                     @if ($paket->status === 'Terkirim')
                                         <span class="border border-green-500 text-green-500 px-2.5 py-0.5 rounded-full text-xs font-semibold">

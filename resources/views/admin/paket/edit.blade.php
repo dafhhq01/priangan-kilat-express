@@ -6,13 +6,19 @@
                 <h1 class="text-2xl font-bold mt-1">Kelola Paket {{ $paket->no_resi }}</h1>
             </div>
             <div class="flex items-center gap-2">
-                <a href="{{ route('paket.show', $paket->id) }}" class="border border-black text-xs font-semibold px-4 py-2 rounded-3xl">
-                    Lihat Struk
+                <a href="{{ route('paket.show', $paket->id) }}" class="border border-black text-xs font-semibold px-4 py-2 rounded-3xl hover:bg-black hover:text-white transition">
+                    Lihat Struk / Detail
                 </a>
 
-                <span class="border border-black px-4 py-1.5 rounded-full text-xs font-bold uppercase">
-                        {{ $paket->layanan }}
-                </span>
+                @if (strtolower($paket->layanan) === 'express')
+                    <span class="bg-purple-100 text-purple-900 border border-purple-400 px-4 py-1.5 rounded-full text-xs font-bold uppercase">
+                        Express (+50%)
+                    </span>
+                @else
+                    <span class="bg-slate-100 text-slate-800 border border-slate-400 px-4 py-1.5 rounded-full text-xs font-bold uppercase">
+                        Reguler
+                    </span>
+                @endif
 
                 @if ($paket->status === 'Terkirim')
                     <span class="border border-green-500 text-green-500 px-4 py-1.5 rounded-full text-xs font-bold uppercase">
@@ -34,6 +40,12 @@
             {{-- Ringkasan Paket --}}
             <div class="border border-black rounded-2xl bg-white p-6 space-y-3 text-sm">
                 <h2 class="text-sm font-bold uppercase border-b border-slate-200 pb-2">Ringkasan Pengiriman</h2>
+                <div>
+                    <span class="text-xs text-slate-400 uppercase block">Status Layanan</span>
+                    <p class="font-semibold uppercase">
+                        {{ $paket->layanan }} · Berat: {{ $paket->berat_kg ?? '-' }} kg (Tagih: {{ $paket->berat_tagih ?? '-' }} kg)
+                    </p>
+                </div>
                 <div>
                     <span class="text-xs text-slate-400 uppercase block">Pengirim &rarr; Penerima</span>
                     <p class="font-semibold">{{ $paket->pengirim->nama }} &rarr; {{ $paket->penerima_nama }}</p>
@@ -153,7 +165,7 @@
                 @endif
             </div>
 
-            {{-- Panel Verifikasi Berat Kosong (Hasil Impor CSV) --}}
+            {{-- Panel Verifikasi Berat Kosong Hasil Impor CSV --}}
             <div class="border border-black rounded-2xl bg-white p-6 space-y-3 text-sm">
                 <h2 class="text-sm font-bold uppercase border-b border-slate-200 pb-2">Verifikasi Berat Paket</h2>
 

@@ -99,7 +99,7 @@
                             </td>
                             <td class="p-3 text-xs space-y-1">
                                 @if ($p->perlu_verifikasi)
-                                    <span class="inline-block border border-amber-600 text-amber-700 px-2 py-0.5 rounded-full font-semibold">Perlu Verifikasi Berat</span>
+                                    <span class="inline-block border border-red-500 text-red-500 px-2 py-0.5 rounded-full font-semibold">Perlu Verifikasi Berat</span>
                                 @endif
                                 @if ($p->status === 'Gagal Kirim')
                                     <span class="inline-block border border-red-500 text-red-500 px-2 py-0.5 rounded-full font-semibold">

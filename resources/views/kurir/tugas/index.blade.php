@@ -20,6 +20,7 @@
                     <thead class="border-b border-black text-xs uppercase">
                         <tr>
                             <th class="p-3">No. Resi</th>
+                            <th class="p-3">Layanan</th>
                             <th class="p-3">Penerima &amp; Alamat</th>
                             <th class="p-3">Tujuan</th>
                             <th class="p-3">Tagihan COD</th>
@@ -31,6 +32,17 @@
                         @forelse ($pakets as $paket)
                             <tr>
                                 <td class="p-3 font-bold">{{ $paket->no_resi }}</td>
+                                <td class="p-3">
+                                    @if (strtolower($paket->layanan) === 'express')
+                                        <span class="text-black px-2 py-0.5 rounded-full text-[11px] font-bold uppercase">
+                                            Express
+                                        </span>
+                                    @else
+                                        <span class="text-black px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase">
+                                            Reguler
+                                        </span>
+                                    @endif
+                                </td>
                                 <td class="p-3">
                                     <span class="font-semibold block">{{ $paket->penerima_nama }} ({{ $paket->penerima_telepon }})</span>
                                     <span class="text-xs text-slate-600">{{ $paket->penerima_alamat ?? '-' }}</span>
@@ -53,7 +65,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="p-6 text-center text-slate-500">
+                                <td colspan="7" class="p-6 text-center text-slate-500">
                                     Tidak ada paket aktif yang sedang dikirim.
                                 </td>
                             </tr>
@@ -70,6 +82,7 @@
                         <thead class="border-b border-black text-xs uppercase">
                             <tr>
                                 <th class="p-3">No. Resi</th>
+                                <th class="p-3">Layanan</th>
                                 <th class="p-3">Penerima</th>
                                 <th class="p-3">Tujuan</th>
                                 <th class="p-3">Status</th>
@@ -80,6 +93,17 @@
                             @forelse ($riwayatTugas as $item)
                                 <tr>
                                     <td class="p-3 font-bold">{{ $item->no_resi }}</td>
+                                    <td class="p-3">
+                                        @if (strtolower($item->layanan) === 'express')
+                                            <span class="text-black px-2 py-0.5 rounded-full text-[11px] font-bold uppercase">
+                                                Express
+                                            </span>
+                                        @else
+                                            <span class="text-black px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase">
+                                                Reguler
+                                            </span>
+                                        @endif
+                                    </td>
                                     <td class="p-3">{{ $item->penerima_nama }}</td>
                                     <td class="p-3">{{ $item->kota_tujuan }}</td>
                                     <td class="p-3">
@@ -97,7 +121,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="p-6 text-center text-slate-500">
+                                    <td colspan="6" class="p-6 text-center text-slate-500">
                                         Belum ada paket yang selesai diproses.
                                     </td>
                                 </tr>

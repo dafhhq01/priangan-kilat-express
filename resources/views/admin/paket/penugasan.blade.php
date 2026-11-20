@@ -66,7 +66,17 @@
                                     <span class="font-medium">{{ $paket->penerima_nama }}</span>
                                     <span class="block text-xs text-slate-500">{{ $paket->kota_tujuan }} (Zona {{ $paket->zona }})</span>
                                 </td>
-                                <td class="p-3 uppercase text-xs">{{ $paket->layanan }}</td>
+                                <td class="p-3">
+                                    @if (strtolower($paket->layanan) === 'express')
+                                        <span class="text-black px-2 py-0.5 rounded-full text-[11px] font-bold uppercase inline-block">
+                                            Express
+                                        </span>
+                                    @else
+                                        <span class="text-blacl px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase inline-block">
+                                            Reguler
+                                        </span>
+                                    @endif
+                                </td>
                                 <td class="p-3">
                                     @if ($paket->status === 'Gagal Kirim')
                                         <span class="border border-red-500 text-red-500 px-2.5 py-0.5 rounded-full text-xs font-semibold">

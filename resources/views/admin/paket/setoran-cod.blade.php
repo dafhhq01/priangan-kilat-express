@@ -8,7 +8,7 @@
             </div>
         </div>
 
-        {{-- BAGIAN 1: SETORAN COD MASSAL --}}
+        {{-- SETORAN COD MASSAL --}}
         <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-lg font-bold">1. Setoran COD Belum Diterima ({{ $paketCod->count() }} Paket)</h2>
@@ -50,7 +50,10 @@
                                                @checked(in_array($paket->id, old('paket_ids', [])))
                                                class="w-4 h-4 accent-black cursor-pointer">
                                     </td>
-                                    <td class="p-3 font-bold">{{ $paket->no_resi }}</td>
+                                    <td class="p-3 font-bold">
+                                        {{ $paket->no_resi }}
+                                        <span class="block text-[11px] font-normal uppercase text-slate-500">{{ $paket->layanan }}</span>
+                                    </td>
                                     <td class="p-3 text-xs">
                                         {{ $paket->kurir ? $paket->kurir->kode . ' - ' . $paket->kurir->nama : '-' }}
                                     </td>
@@ -84,7 +87,7 @@
             </form>
         </div>
 
-        {{-- BAGIAN 2: PAKET PERLU VERIFIKASI BERAT (1 PER 1) --}}
+        {{-- Verifikasi berat satu satu --}}
         <div class="pt-4 space-y-3">
             <h2 class="text-lg font-bold">2. Paket Perlu Lengkapi Berat ({{ $paketPerluBerat->count() }} Paket)</h2>
             <div class="border border-black rounded-2xl bg-white overflow-x-auto">
@@ -105,9 +108,19 @@
                                 <td class="p-3">{{ $item->pengirim->nama ?? '-' }} &rarr; {{ $item->penerima_nama }}</td>
                                 <td class="p-3">{{ $item->kota_tujuan }} (Zona {{ $item->zona }})</td>
                                 <td class="p-3">
-                                    <span class="border border-amber-500 text-amber-700 px-2.5 py-0.5 rounded-full text-xs font-semibold">
-                                        {{ $item->status }}
-                                    </span>
+                                    @if ($item->status === 'Terkirim')
+                                        <span class="border border-green-500 text-green-500 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                                            {{ $item->status }}
+                                        </span>
+                                    @elseif (in_array($item->status, ['Gagal Kirim', 'Retur']))
+                                        <span class="border border-red-500 text-red-500 px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                                            {{ $item->status }}
+                                        </span>
+                                    @else
+                                        <span class="border border-black px-2.5 py-0.5 rounded-full text-xs font-semibold">
+                                            {{ $item->status }}
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="p-3 text-right">
                                     <a href="{{ route('paket.edit', $item->id) }}" class="bg-black text-white text-xs font-semibold px-3.5 py-1.5 rounded-2xl">
