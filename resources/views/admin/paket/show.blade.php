@@ -11,6 +11,7 @@
                 <div>
                     <p class="text-xs uppercase tracking-widest text-slate-400">Priangan Kilat Express — Struk Pengiriman</p>
                     <h1 class="text-3xl font-bold mt-1">{{ $paket->no_resi }}</h1>
+                    <p class="text-xs text-slate-500 mt-1">Layanan: <span class="uppercase"> {{ $paket->layanan }} </span> </p>
                     <p class="text-xs text-slate-500 mt-1">Tanggal Masuk: {{ $paket->tanggal_masuk->format('d M Y') }}</p>
                 </div>
                 <div class="text-right space-y-1">

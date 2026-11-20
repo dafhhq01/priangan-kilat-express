@@ -13,7 +13,7 @@ dengan detail alur :
 
 ## 2. Teknologi
 
-**Bahasa pemrograman** : PHP, HTML, CSS, JS
+**Bahasa pemrograman** : PHP, HTML, CSS, JS, Blade Templating Engine
 
 **Framework** : Laravel 13
 

@@ -10,6 +10,10 @@
                     Lihat Struk
                 </a>
 
+                <span class="border border-black px-4 py-1.5 rounded-full text-xs font-bold uppercase">
+                        {{ $paket->layanan }}
+                </span>
+
                 @if ($paket->status === 'Terkirim')
                     <span class="border border-green-500 text-green-500 px-4 py-1.5 rounded-full text-xs font-bold uppercase">
                         {{ $paket->status }}
