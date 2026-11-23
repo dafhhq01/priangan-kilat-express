@@ -19,7 +19,7 @@ class ManajerController extends Controller
 
         $totalPaketBulanIni = Paket::whereBetween('tanggal_masuk', [$bulanIniAwal, $hariIni])->count();
         $pendapatanBulanIni = (int) Paket::whereBetween('tanggal_masuk', [$bulanIniAwal, $hariIni])
-            ->selectRaw('COALESCE(SUM(ongkir + biaya_cod), 0) as total')
+            ->selectRaw('COALESCE(SUM(ongkir + biaya_cod + biaya_asuransi), 0) as total')
             ->value('total');
 
         $codBelumDisetor = (int) Paket::where('status', 'Terkirim')
@@ -132,14 +132,15 @@ class ManajerController extends Controller
             $totalPaketPeriode += $jml;
         }
 
-        // Pendapatan per zona jumlah ongkir + biaya_cod semua paket masuk pada periode laporan, apa pun status akhirnya
+        // Pendapatan per zona jumlah ongkir + biaya_cod + biaya_asuransi semua paket masuk pada periode laporan
         $pendapatanRaw = Paket::whereBetween('tanggal_masuk', [$dari, $sampai])
             ->select(
                 'zona',
                 DB::raw('COUNT(*) as total_paket'),
                 DB::raw('COALESCE(SUM(ongkir), 0) as total_ongkir'),
                 DB::raw('COALESCE(SUM(biaya_cod), 0) as total_biaya_cod'),
-                DB::raw('COALESCE(SUM(ongkir + biaya_cod), 0) as total_pendapatan')
+                DB::raw('COALESCE(SUM(biaya_asuransi), 0) as total_asuransi'),
+                DB::raw('COALESCE(SUM(ongkir + biaya_cod + biaya_asuransi), 0) as total_pendapatan')
             )
             ->groupBy('zona')
             ->get()
@@ -155,6 +156,7 @@ class ManajerController extends Controller
         $grandPaketZona = 0;
         $grandOngkir = 0;
         $grandBiayaCod = 0;
+        $grandAsuransi = 0;
         $grandPendapatan = 0;
 
         foreach ([1, 2, 3] as $z) {
@@ -162,6 +164,7 @@ class ManajerController extends Controller
             $jmlPaket = (int) ($row->total_paket ?? 0);
             $ongkir = (int) ($row->total_ongkir ?? 0);
             $biayaCod = (int) ($row->total_biaya_cod ?? 0);
+            $asuransi = (int) ($row->total_asuransi ?? 0);
             $pendapatan = (int) ($row->total_pendapatan ?? 0);
 
             $laporanZona[] = [
@@ -170,12 +173,14 @@ class ManajerController extends Controller
                 'total_paket' => $jmlPaket,
                 'total_ongkir' => $ongkir,
                 'total_biaya_cod' => $biayaCod,
+                'total_asuransi' => $asuransi,
                 'total_pendapatan' => $pendapatan,
             ];
 
             $grandPaketZona += $jmlPaket;
             $grandOngkir += $ongkir;
             $grandBiayaCod += $biayaCod;
+            $grandAsuransi += $asuransi;
             $grandPendapatan += $pendapatan;
         }
 
@@ -205,6 +210,29 @@ class ManajerController extends Controller
             ])
             ->get();
 
+
+        // Laporan performa kurir persentase paket terkirim dan gagal pada periode laporan
+        $performaKurir = Kurir::orderBy('kode')
+            ->withCount([
+                'pakets as jml_terkirim' => fn ($q) => $q
+                    ->whereBetween('tanggal_masuk', [$dari, $sampai])
+                    ->where('status', 'Terkirim'),
+                'pakets as jml_gagal' => fn ($q) => $q
+                    ->whereBetween('tanggal_masuk', [$dari, $sampai])
+                    ->where('status', 'Gagal Kirim'),
+                'pakets as jml_dikirim' => fn ($q) => $q
+                    ->whereBetween('tanggal_masuk', [$dari, $sampai])
+                    ->where('status', 'Dikirim'),
+            ])
+            ->get()
+            ->map(function ($k) {
+                $totalSelesai = $k->jml_terkirim + $k->jml_gagal;
+                $k->persen_terkirim = $totalSelesai > 0 ? round(($k->jml_terkirim / $totalSelesai) * 100, 1) : 0;
+                $k->persen_gagal = $totalSelesai > 0 ? round(($k->jml_gagal / $totalSelesai) * 100, 1) : 0;
+
+                return $k;
+            });
+
         $totalCodBelum = (int) $rekapCodKurir->sum('cod_belum_setor');
         $totalCodSudah = (int) $rekapCodKurir->sum('cod_sudah_setor');
 
@@ -217,8 +245,10 @@ class ManajerController extends Controller
             'grandPaketZona',
             'grandOngkir',
             'grandBiayaCod',
+            'grandAsuransi',
             'grandPendapatan',
             'rekapCodKurir',
+            'performaKurir',
             'totalCodBelum',
             'totalCodSudah'
         ));

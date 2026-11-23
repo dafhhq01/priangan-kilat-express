@@ -21,7 +21,7 @@
             </form>
         </div>
 
-        {{-- 1. Laporan Pengiriman per Status --}}
+        {{-- Laporan Pengiriman per Status --}}
         <div class="border border-black rounded-2xl bg-white p-6 space-y-4">
             <div class="flex items-center justify-between">
                 <div>
@@ -41,7 +41,7 @@
             </div>
         </div>
 
-        {{-- 2. Pendapatan per Zona --}}
+        {{-- Pendapatan per Zona --}}
         <div class="border border-black rounded-2xl bg-white overflow-x-auto">
             <div class="p-6 border-b border-black">
                 <h2 class="text-lg font-bold">2. Laporan Pendapatan per Zona</h2>
@@ -54,6 +54,7 @@
                         <th class="p-4 text-center">Jumlah Paket</th>
                         <th class="p-4 text-right">Total Ongkos Kirim</th>
                         <th class="p-4 text-right">Total Biaya COD</th>
+                        <th class="p-4 text-right">Total Asuransi</th>
                         <th class="p-4 text-right">Total Pendapatan</th>
                     </tr>
                 </thead>
@@ -64,6 +65,7 @@
                             <td class="p-4 text-center">{{ $z['total_paket'] }}</td>
                             <td class="p-4 text-right">Rp{{ number_format($z['total_ongkir'], 0, ',', '.') }}</td>
                             <td class="p-4 text-right">Rp{{ number_format($z['total_biaya_cod'], 0, ',', '.') }}</td>
+                            <td class="p-4 text-right">Rp{{ number_format($z['total_asuransi'], 0, ',', '.') }}</td>
                             <td class="p-4 text-right font-bold">Rp{{ number_format($z['total_pendapatan'], 0, ',', '.') }}</td>
                         </tr>
                     @endforeach
@@ -74,13 +76,14 @@
                         <td class="p-4 text-center">{{ $grandPaketZona }}</td>
                         <td class="p-4 text-right">Rp{{ number_format($grandOngkir, 0, ',', '.') }}</td>
                         <td class="p-4 text-right">Rp{{ number_format($grandBiayaCod, 0, ',', '.') }}</td>
+                        <td class="p-4 text-right">Rp{{ number_format($grandAsuransi, 0, ',', '.') }}</td>
                         <td class="p-4 text-right">Rp{{ number_format($grandPendapatan, 0, ',', '.') }}</td>
                     </tr>
                 </tfoot>
             </table>
         </div>
 
-        {{-- 3. Rekap COD per Kurir (Tidak dibatasi periode laporan) --}}
+        {{-- Rekap COD per Kurir (Tidak dibatasi periode laporan) --}}
         <div class="border border-black rounded-2xl bg-white overflow-x-auto">
             <div class="p-6 border-b border-black">
                 <h2 class="text-lg font-bold">3. Rekap Setoran COD per Kurir (Sampai Hari Ini)</h2>
@@ -135,5 +138,41 @@
                 </tfoot>
             </table>
         </div>
+
+
+        {{-- Laporan peforma kurir --}}
+        <div class="border border-black rounded-2xl bg-white overflow-x-auto">
+            <div class="p-6 border-b border-black">
+                <h2 class="text-lg font-bold">4. Laporan Performa Kurir (Periode Terpilih)</h2>
+                <p class="text-xs text-slate-500">Persentase keberhasilan pengantaran (Terkirim vs Gagal Kirim) dari paket masuk pada periode terpilih.</p>
+            </div>
+            <table class="w-full text-sm text-left">
+                <thead class="border-b border-black text-xs uppercase">
+                    <tr>
+                        <th class="p-4">Kode</th>
+                        <th class="p-4">Nama Kurir</th>
+                        <th class="p-4 text-center">Sedang Dikirim</th>
+                        <th class="p-4 text-center">Terkirim</th>
+                        <th class="p-4 text-center">Gagal Kirim</th>
+                        <th class="p-4 text-right">% Terkirim</th>
+                        <th class="p-4 text-right">% Gagal</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    @foreach ($performaKurir as $k)
+                        <tr>
+                            <td class="p-4 font-bold">{{ $k->kode }}</td>
+                            <td class="p-4">{{ $k->nama }}</td>
+                            <td class="p-4 text-center">{{ $k->jml_dikirim }}</td>
+                            <td class="p-4 text-center text-green-700 font-semibold">{{ $k->jml_terkirim }}</td>
+                            <td class="p-4 text-center text-red-600 font-semibold">{{ $k->jml_gagal }}</td>
+                            <td class="p-4 text-right font-bold text-green-700">{{ $k->persen_terkirim }}%</td>
+                            <td class="p-4 text-right font-bold {{ $k->persen_gagal > 0 ? 'text-red-600' : 'text-slate-500' }}">{{ $k->persen_gagal }}%</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
     </section>
 </x-layout>
