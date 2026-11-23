@@ -57,17 +57,24 @@ Route::middleware(['auth', 'wajib.ganti.password'])->group(function () {
                     ->sum('nilai_cod'),
                 'kurir_aktif' => Kurir::where('aktif', true)->count(),
                 'total_pelanggan' => Pelanggan::count(),
+                'transit_tertahan' => Paket::where('status', 'Transit')
+                 ->where('updated_at', '<=', now()->subDays(3))
+                 ->count(),
             ];
 
             // Ambil maksimal 8 paket perlu tindakan
             $paketPerluTindakan = Paket::with('kurir')
-                ->where(function ($q) {
-                    $q->where('perlu_verifikasi', true)
-                    ->orWhere('status', 'Gagal Kirim');
-                })
-                ->orderByDesc('updated_at')
-                ->limit(8)
-                ->get();
+             ->where(function ($q) {
+                 $q->where('perlu_verifikasi', true)
+                   ->orWhere('status', 'Gagal Kirim')
+                   ->orWhere(function ($sub) {
+                       $sub->where('status', 'Transit')
+                           ->where('updated_at', '<=', now()->subDays(3));
+                   });
+             })
+             ->orderByDesc('updated_at')
+             ->limit(8)
+             ->get();
 
             return view('admin.dashboard', compact('ringkasan', 'paketPerluTindakan'));
         })->name('admin.dashboard');

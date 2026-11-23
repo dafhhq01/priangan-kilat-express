@@ -32,6 +32,11 @@ class PaketController extends Controller
             $query->where('status', $request->status);
         }
 
+        if ($request->input('filter') === 'tertahan') {
+            $query->where('status', 'Transit')
+                  ->where('updated_at', '<=', now()->subDays(3));
+        }
+
         $pakets = $query->paginate(10)->withQueryString();
 
         return view('admin.paket.index', compact('pakets'));
@@ -402,8 +407,9 @@ class PaketController extends Controller
         }
 
         $beratKg = (float) $request->berat_kg;
-        $beratTagih = $ongkirService->beratTagih($beratKg);
+        $beratTagih = $ongkirService->beratTagih($beratKg, (float) ($paket->berat_volumetrik ?? 0));
         $ongkirBaru = $ongkirService->hitungOngkir($beratTagih, (int) $paket->tarif_per_kg, $paket->layanan);
+        
         $user = Auth::user();
 
         DB::transaction(function () use ($paket, $beratKg, $beratTagih, $ongkirBaru, $user) {

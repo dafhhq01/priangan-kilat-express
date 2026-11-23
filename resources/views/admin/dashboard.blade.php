@@ -30,6 +30,11 @@
             <div class="border border-black rounded-2xl bg-white p-4">
                 <p class="text-xs uppercase text-slate-500 font-semibold">Siap Ditugaskan (Transit)</p>
                 <p class="text-3xl font-bold mt-1">{{ $ringkasan['transit'] }}</p>
+                @if ($ringkasan['transit_tertahan'] > 0)
+                    <a href="{{ route('paket.index', ['filter' => 'tertahan']) }}" class="block text-xs font-bold text-red-600 underline mt-1">
+                        {{ $ringkasan['transit_tertahan'] }} tertahan &gt; 3 hari &rarr;
+                    </a>
+                @endif
                 <a href="{{ route('paket.penugasan') }}" class="text-xs underline mt-2 inline-block">Tugaskan Kurir &rarr;</a>
             </div>
 
@@ -74,7 +79,7 @@
             </div>
         </div>
 
-        {{-- Tabel Paket Perlu Tindak Lanjut --}}
+        {{-- Tabel paket perlu tindak lanjut --}}
         <div class="border border-black rounded-2xl bg-white overflow-x-auto">
             <div class="p-4 border-b border-black flex items-center justify-between">
                 <h2 class="font-bold text-base">Paket Perlu Tindak Lanjut</h2>
@@ -104,6 +109,11 @@
                                 @if ($p->status === 'Gagal Kirim')
                                     <span class="inline-block border border-red-500 text-red-500 px-2 py-0.5 rounded-full font-semibold">
                                         Gagal Kirim ({{ $p->jumlah_gagal }}x){{ $p->jumlah_gagal >= 2 ? ' - Wajib Retur' : '' }}
+                                    </span>
+                                @endif
+                                @if ($p->tertahanTransit())
+                                    <span class="inline-block bg-red-100 text-red-700 border border-red-400 px-2 py-0.5 rounded-full font-semibold">
+                                        Tertahan Transit &gt; 3 Hari
                                     </span>
                                 @endif
                             </td>

@@ -26,6 +26,10 @@
                         <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
                     @endforeach
                 </select>
+                <select name="filter" class="border border-black rounded-xl px-3 py-2 text-sm">
+                    <option value="">Semua Kondisi</option>
+                    <option value="tertahan" @selected(request('filter') === 'tertahan')>Tertahan Transit &gt; 3 Hari</option>
+                </select>
                 <button type="submit" class="bg-black text-white text-sm px-4 py-2 rounded-xl cursor-pointer">Filter</button>
             </form>
 
@@ -85,6 +89,11 @@
                                         </span>
                                     @endif
                                 </td>
+                                @if ($paket->tertahanTransit())
+                                        <span class="block mt-1 text-[10px] font-bold text-red-600">
+                                            Tertahan &gt; 3 Hari
+                                        </span>
+                                    @endif
                                 <td class="p-3 text-right">
                                     <a href="{{ route('paket.show', $paket) }}" class="underline font-medium"> Struk</a>
                                     <a href="{{ route('paket.edit', $paket->id) }}" class="bg-black text-white text-xs font-semibold px-3 py-1.5 rounded-2xl">Kelola</a>
