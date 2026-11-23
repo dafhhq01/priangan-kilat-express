@@ -73,6 +73,12 @@
                     <span class="text-slate-500">Layanan / Berat Aktual / Berat Tagih</span>
                     <span class="font-medium uppercase">{{ $paket->layanan }} · {{ $paket->berat_kg ?? '-' }} kg &rarr; {{ $paket->berat_tagih ?? '-' }} kg</span>
                 </div>
+                @if ($paket->berat_volumetrik > 0)
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Dimensi &amp; Berat Volumetrik ({{ (float)$paket->panjang_cm }}&times;{{ (float)$paket->lebar_cm }}&times;{{ (float)$paket->tinggi_cm }} cm)</span>
+                        <span>{{ $paket->berat_volumetrik }} kg</span>
+                    </div>
+                @endif
                 <div class="flex justify-between">
                     <span class="text-slate-500">Tarif Zona {{ $paket->zona }} (saat transaksi)</span>
                     <span>Rp{{ number_format($paket->tarif_per_kg, 0, ',', '.') }}/kg</span>
@@ -89,6 +95,12 @@
                     <div class="flex justify-between">
                         <span class="text-slate-500">Biaya Layanan COD (2%, min Rp2.000)</span>
                         <span class="font-medium">Rp{{ number_format($paket->biaya_cod, 0, ',', '.') }}</span>
+                    </div>
+                @endif
+                @if ($paket->biaya_asuransi > 0)
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Asuransi Barang 0,5% (Nilai: Rp{{ number_format($paket->nilai_barang, 0, ',', '.') }})</span>
+                        <span class="font-medium">Rp{{ number_format($paket->biaya_asuransi, 0, ',', '.') }}</span>
                     </div>
                 @endif
                 <div class="flex justify-between pt-3 border-t border-black text-base font-bold">

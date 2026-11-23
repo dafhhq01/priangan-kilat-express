@@ -12,9 +12,22 @@ class OngkirService
         //
     }
 
-    public function beratTagih(float $berat): int
+    // Hitung berat volumetrik p x l x t / 6000
+    public function beratVolumetrik(?float $panjang, ?float $lebar, ?float $tinggi): float
     {
-        return max(1, (int) ceil($berat));
+        if (! $panjang || ! $lebar || ! $tinggi || $panjang <= 0 || $lebar <= 0 || $tinggi <= 0) {
+            return 0.0;
+        }
+
+        return round(($panjang * $lebar * $tinggi) / 6000, 2);
+    }
+
+    // Ambil paling gede antara berat asli sama berat volumetrik, minimal 1 kg
+    public function beratTagih(float $beratAktual, float $beratVolumetrik = 0.0): int
+    {
+        $beratTerpakai = max($beratAktual, $beratVolumetrik);
+
+        return max(1, (int) ceil($beratTerpakai));
     }
 
     public function hitungOngkir(int $beratTagih, int $tarifPerKg, string $layanan): int
@@ -37,5 +50,15 @@ class OngkirService
         $biaya = (int) ceil($nilaiCod * 0.02);
 
         return max(2000, $biaya);
+    }
+
+    // Asuransi opsional 0,5% dari nilai barang, dibuletin ke atas
+    public function biayaAsuransi(int $nilaiBarang, bool $pakaiAsuransi): int
+    {
+        if (! $pakaiAsuransi || $nilaiBarang <= 0) {
+            return 0;
+        }
+
+        return (int) ceil($nilaiBarang * 0.005);
     }
 }

@@ -43,13 +43,24 @@ class PaketService
         $tarifZona = TarifZona::where('zona', $zona)->firstOrFail();
         $tarifPerKg = (int) $tarifZona->harga_per_kg;
 
-        //  Hitung ongkir dan biaya cod via OngkirService
+        // Itung berat volumetrik
+        $panjang = isset($data['panjang_cm']) && $data['panjang_cm'] !== '' ? (float) $data['panjang_cm'] : null;
+        $lebar = isset($data['lebar_cm']) && $data['lebar_cm'] !== '' ? (float) $data['lebar_cm'] : null;
+        $tinggi = isset($data['tinggi_cm']) && $data['tinggi_cm'] !== '' ? (float) $data['tinggi_cm'] : null;
+
+        // Itung ongkir (pake berat paling gede antara aktual vs volumetrik), cod, sama asuransi
         $beratKg = (float) $data['berat_kg'];
-        $beratTagih = $this->ongkirService->beratTagih($beratKg);
-        $layanan = $data['layanan']; 
+        $beratVolumetrik = $this->ongkirService->beratVolumetrik($panjang, $lebar, $tinggi);
+        $beratTagih = $this->ongkirService->beratTagih($beratKg, $beratVolumetrik);
+        $layanan = $data['layanan'];
         $ongkir = $this->ongkirService->hitungOngkir($beratTagih, $tarifPerKg, $layanan);
         $nilaiCod = (int) ($data['nilai_cod'] ?? 0);
         $biayaCod = $this->ongkirService->biayaCod($nilaiCod);
+
+        // Hitung asuransi 0,5% kalo dicentang
+        $pakaiAsuransi = ! empty($data['pakai_asuransi']);
+        $nilaiBarang = $pakaiAsuransi ? (int) ($data['nilai_barang'] ?? 0) : 0;
+        $biayaAsuransi = $this->ongkirService->biayaAsuransi($nilaiBarang, $pakaiAsuransi);
 
         $sekarang = now();
 
@@ -66,7 +77,13 @@ class PaketService
             $tarifPerKg,
             $ongkir,
             $nilaiCod,
-            $biayaCod
+            $biayaCod,
+            $panjang,
+            $lebar,
+            $tinggi,
+            $beratVolumetrik,
+            $nilaiBarang,
+            $biayaAsuransi,
         ) {
             $noResi = $this->resiGenerator->buat($sekarang);
 
@@ -81,11 +98,17 @@ class PaketService
                 'zona' => $zona,
                 'zona_manual' => $zonaManualDipilih,
                 'berat_kg' => $beratKg,
+                'panjang_cm' => $panjang,
+                'lebar_cm' => $lebar,
+                'tinggi_cm' => $tinggi,
+                'berat_volumetrik' => $beratVolumetrik > 0 ? $beratVolumetrik : null,
                 'berat_tagih' => $beratTagih,
                 'perlu_verifikasi' => false,
                 'layanan' => $layanan,
                 'tarif_per_kg' => $tarifPerKg,
                 'ongkir' => $ongkir,
+                'nilai_barang' => $nilaiBarang,
+                'biaya_asuransi' => $biayaAsuransi,
                 'nilai_cod' => $nilaiCod,
                 'biaya_cod' => $biayaCod,
                 'status' => 'Diterima',

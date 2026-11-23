@@ -27,11 +27,17 @@ return new class extends Migration
             $table->integer('zona');
             $table->boolean('zona_manual')->default(false);
             $table->decimal('berat_kg')->nullable();
+            $table->decimal('panjang_cm', 8, 2)->nullable();
+            $table->decimal('lebar_cm', 8, 2)->nullable();
+            $table->decimal('tinggi_cm', 8, 2)->nullable();
+            $table->decimal('berat_volumetrik', 8, 2)->nullable();
             $table->integer('berat_tagih')->nullable();
             $table->boolean('perlu_verifikasi')->default(0);
             $table->enum('layanan', ['reguler', 'express']);
             $table->integer('tarif_per_kg');
             $table->integer('ongkir')->default(0);
+            $table->integer('nilai_barang')->default(0);
+            $table->integer('biaya_asuransi')->default(0);
             $table->integer('nilai_cod')->default(0);
             $table->integer('biaya_cod')->default(0);
             $table->enum('status', ['Diterima', 'Transit', 'Dikirim', 'Terkirim', 'Gagal Kirim', 'Retur'])->default('Diterima');

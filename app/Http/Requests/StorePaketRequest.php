@@ -38,8 +38,13 @@ class StorePaketRequest extends FormRequest
             'penerima_alamat' => ['required', 'string', 'max:255'],
             'kota_tujuan' => ['required', 'string', 'max:100'],
             'berat_kg' => ['required', 'numeric', 'min:0.01'],
+            'panjang_cm' => ['nullable', 'numeric', 'min:0.1', 'max:1000'],
+            'lebar_cm' => ['nullable', 'numeric', 'min:0.1', 'max:1000'],
+            'tinggi_cm' => ['nullable', 'numeric', 'min:0.1', 'max:1000'],
             'layanan' => ['required', 'in:reguler,express'],
             'nilai_cod' => ['nullable', 'integer', 'min:0'],
+            'pakai_asuransi' => ['nullable', 'boolean'],
+            'nilai_barang' => ['nullable', 'integer', 'min:0', 'required_if:pakai_asuransi,1'],
             'zona_manual' => ['nullable', 'in:1,2,3'],
         ];
     }

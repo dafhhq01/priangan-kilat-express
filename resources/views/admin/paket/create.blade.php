@@ -1,5 +1,5 @@
 <x-layout title="Input Paket Baru">
-    <section class="max-w-2xl mx-auto py-10 px-4">
+    <section class="max-w-3xl mx-auto py-10 px-4">
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h1 class="text-2xl font-bold">Input Paket Loket</h1>
@@ -40,6 +40,13 @@
                 <x-input label="BERAT AKTUAL (KG)" name="berat_kg" type="number" step="0.01" :value="old('berat_kg')" placeholder="Contoh: 1.5" />
             </div>
 
+            {{-- Dimensi volumetrik opsional (P x L x T / 6000) --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <x-input label="PANJANG (CM) — OPSIONAL" name="panjang_cm" type="number" step="0.1" :value="old('panjang_cm')" placeholder="0" />
+                <x-input label="LEBAR (CM) — OPSIONAL" name="lebar_cm" type="number" step="0.1" :value="old('lebar_cm')" placeholder="0" />
+                <x-input label="TINGGI (CM) — OPSIONAL" name="tinggi_cm" type="number" step="0.1" :value="old('tinggi_cm')" placeholder="0" />
+            </div>
+
             {{-- API mati atau kota tidak dikenal --}}
             @if (session('perlu_zona_manual') || old('zona_manual'))
                 <div class="p-4 rounded-xl border border-1">
@@ -66,6 +73,15 @@
                 </div>
 
                 <x-input label="NILAI COD (RP) — ISI 0 JIKA NON-COD" name="nilai_cod" type="number" :value="old('nilai_cod', 0)" />
+            </div>
+
+            {{-- Asuransi opsional 0,5% dari nilai barang --}}
+            <div class="p-4 rounded-xl border border-slate-300 space-y-3">
+                <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                    <input type="checkbox" name="pakai_asuransi" value="1" @checked(old('pakai_asuransi')) class="rounded border-black">
+                    <span>TAMBAH ASURANSI PENGIRIMAN (0,5% DARI NILAI BARANG)</span>
+                </label>
+                <x-input label="NILAI BARANG (RP) — WAJIB DIISI JIKA PAKAI ASURANSI" name="nilai_barang" type="number" :value="old('nilai_barang', 0)" />
             </div>
 
             <button type="submit" class="w-full bg-black hover:bg-neutral-800 text-white font-semibold py-3 rounded-4xl cursor-pointer transition mt-2">

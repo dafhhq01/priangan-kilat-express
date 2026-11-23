@@ -17,6 +17,10 @@ class Paket extends Model
             'zona_manual' => 'boolean',
             'perlu_verifikasi' => 'boolean',
             'berat_kg' => 'decimal:2',
+            'panjang_cm' => 'decimal:2',
+            'lebar_cm' => 'decimal:2',
+            'tinggi_cm' => 'decimal:2',
+            'berat_volumetrik' => 'decimal:2',
             'disetor_at' => 'datetime', 
         ];
     }
@@ -36,11 +40,17 @@ class Paket extends Model
         'zona',
         'zona_manual',
         'berat_kg',
+        'panjang_cm',
+        'lebar_cm',
+        'tinggi_cm',
+        'berat_volumetrik',
         'berat_tagih',
         'perlu_verifikasi',
         'layanan',
         'tarif_per_kg',
         'ongkir',
+        'nilai_barang',
+        'biaya_asuransi',
         'nilai_cod',
         'biaya_cod',
         'status',
@@ -69,12 +79,27 @@ class Paket extends Model
 
     public function totalBayarLoket(): int
     {
-        return (int) $this->ongkir + (int) $this->biaya_cod;
+        return (int) $this->ongkir + (int) $this->biaya_cod + (int) $this->biaya_asuransi;
     }
 
     public function teleponSamar(): string
     {
         return \App\Services\Telepon::samarkan($this->penerima_telepon);
+    }
+
+    // Cek paket ketahan 3 hari lebih di status transit
+    public function tertahanTransit(): bool
+    {
+        if ($this->status !== 'Transit') {
+            return false;
+        }
+
+        // Ambil waktu terakhir masuk transit dari riwayat, kalo ga ada pake updated_at
+        $waktuTransit = $this->relationLoaded('riwayat')
+            ? ($this->riwayat->where('status', 'Transit')->last()?->created_at ?? $this->updated_at)
+            : $this->updated_at;
+
+        return $waktuTransit !== null && $waktuTransit->lte(now()->subDays(3));
     }
 
 }

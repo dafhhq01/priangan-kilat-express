@@ -33,6 +33,12 @@
                         {{ $paket->status }}
                     </span>
                 @endif
+
+                @if ($paket->tertahanTransit())
+                    <span class="bg-red-100 text-red-700 border border-red-400 px-3 py-1.5 rounded-full text-xs font-bold uppercase">
+                        Tertahan &gt; 3 Hari
+                    </span>
+                @endif
             </div>
         </div>
 
@@ -45,6 +51,16 @@
                     <p class="font-semibold uppercase">
                         {{ $paket->layanan }} · Berat: {{ $paket->berat_kg ?? '-' }} kg (Tagih: {{ $paket->berat_tagih ?? '-' }} kg)
                     </p>
+                    @if ($paket->berat_volumetrik > 0)
+                        <span class="block text-xs text-slate-500 font-normal mt-0.5">
+                            Volumetrik: {{ $paket->berat_volumetrik }} kg ({{ (float)$paket->panjang_cm }}&times;{{ (float)$paket->lebar_cm }}&times;{{ (float)$paket->tinggi_cm }} cm)
+                        </span>
+                    @endif
+                    @if ($paket->biaya_asuransi > 0)
+                        <span class="block text-xs text-slate-500 font-normal mt-0.5">
+                            Asuransi 0,5%: Rp{{ number_format($paket->biaya_asuransi, 0, ',', '.') }} (Nilai Rp{{ number_format($paket->nilai_barang, 0, ',', '.') }})
+                        </span>
+                    @endif
                 </div>
                 <div>
                     <span class="text-xs text-slate-400 uppercase block">Pengirim &rarr; Penerima</span>
