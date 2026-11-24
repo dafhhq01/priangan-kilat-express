@@ -21,11 +21,13 @@ dengan detail alur :
 
 **Tampilan** : Tailwind CSS
 
-**Aplikasi APK** : Tidak dibuat
+**Aplikasi APK** : Flutter (Dart) menggunakan http dan shared_preferences
+
+**REST API & Email Lokal** : Laravel Sanctum (token autentikasi) & Mailpit 
 
 #### Pertimbangan :
 
-Dengan mempertimbangkan kemampuan, kesanggupan, dan waktu pengerjaan, projek ini difokuskan untuk sepenuhnya berjalan di web
+Web desktop dibangun dengan Laravel + Tailwind CSS agar proses input loket dan laporan Manajer berjalan cepat di sisi server, sementara aplikasi kurir dibangun terpisah menggunakan Flutter agar dapat dipasang sebagai APK native Android (minimal Android 8.0 / API 26) dan berkomunikasi melalui REST API.
 
 ---
 
@@ -64,6 +66,16 @@ Petunjuk ini disusun untuk lingkungan **Linux** (dapat diadaptasi untuk Windows 
    # Integrasi Layanan Pusat Wilayah
    WILAYAH_SERVICE_URL=http://localhost:8001
    WILAYAH_SERVICE_KEY=api-key-pusat-wilayah
+
+   # Server Email Tiruan Lokal (Mailpit - Opsional O5)
+   MAIL_MAILER=smtp
+   MAIL_HOST=127.0.0.1
+   MAIL_PORT=1025
+   MAIL_USERNAME=null
+   MAIL_PASSWORD=null
+   MAIL_ENCRYPTION=null
+   MAIL_FROM_ADDRESS="no-reply@priangankilat.test"
+   MAIL_FROM_NAME="Priangan Kilat Express"
    ```
 
 4. **Instal Dependensi**:
@@ -84,7 +96,10 @@ Petunjuk ini disusun untuk lingkungan **Linux** (dapat diadaptasi untuk Windows 
    *Perintah di atas akan mengeksekusi migrasi tabel dan mengisi akun awal (Admin Loket & Manajer Operasional) serta tarif dasar zona 1, 2, dan 3.*
 
 7. **Impor Data Awal CSV (Melalui Web)**:
-   - Jalankan server: `php artisan serve`
+   - Jalankan server: `php artisan serve --host=0.0.0.0 --port=8000`
+Jalankan Mailpit di terminal terpisah dan buka http://127.0.0.1:8025
+mailpit
+
    - Buka peramban di `http://127.0.0.1:8000/login`
    - Login sebagai Admin (`admin@gmail.com` / `password`)
    - Buka menu **Impor Data** (`/admin/impor`)
@@ -95,11 +110,20 @@ Petunjuk ini disusun untuk lingkungan **Linux** (dapat diadaptasi untuk Windows 
    Setelah data CSV diimpor, jalankan seeder demo untuk menyiapkan kurir dengan muatan 20 paket:
    ```bash
    php artisan db:seed --class=DemoBatasKurirSeeder
+   php artisan db:seed --class=DemoTransitTertahanSeeder
    ```
 
 ---
 
 ## 4. Cara Memasang APK
+Berkas instalasi Android tersedia di folder /apk pada repositori ini.
+
+1. **Pemasangan ke Perangkat:**
+   * Salin berkas .apk dari folder /apk ke HP Android (minimal Android 8.0 / API 26) lalu instal, atau seret (*drag & drop*) langsung ke jendela Android Emulator.
+2. **Pengaturan Alamat Server pada APK:**
+   * APK tidak bisa memanggil localhost / 127.0.0.1 dari perangkat HP. Alamat server diatur pada variabel baseUrl di mobile/lib/services/api_service.dart:
+   * **Untuk Android Emulator (default build saat ini):** menggunakan http://10.0.2.2:8000/api.
+   * **Untuk HP Android Fisik (satu jaringan Wi-Fi dengan laptop):** ubah baseUrl menjadi IP Wi-Fi laptop (contoh: http://192.168.1.15:8000/api), jalankan flutter build apk --release di folder mobile/, lalu salin hasilnya kembali ke folder /apk. Pastikan server Laravel dijalankan dengan --host=0.0.0.0.
 
 ## 5. Akun Uji
 
@@ -124,6 +148,11 @@ Petunjuk ini disusun untuk lingkungan **Linux** (dapat diadaptasi untuk Windows 
   - `2026_11_13_032457_create_kurirs_table.php` (Data kurir & batas muatan)
   - `2026_11_13_033619_create_pakets_table.php` (Tabel paket pengiriman utama)
   - `2026_11_13_034614_create_paket_riwayats_table.php` (Riwayat status & audit trail)
+  - `2026_11_24_083152_create_personal_access_tokens_table.php` (Token autentikasi API Sanctum)
+- **REST API Kurir & Reset Password Email**: `app/Http/Controllers/Api/KurirApiController.php` dan `routes/api.php`
+- **Kode Sumber Aplikasi Mobile (Flutter)**: `mobile/`
+- **Berkas APK Siap Instal**: `apk/`
+- **Seeder Tambahan Demo**: `database/seeders/DemoTransitTertahanSeeder.php`
 - **Logika Impor Data CSV**: `app/Services/ImporAwalService.php` dan `app/Http/Controllers/ImporController.php`
 - **Seeder Data Awal & Demo**:
   - `database/seeders/DatabaseSeeder.php` (Akun staf admin, manajer, tarif zona)
@@ -153,6 +182,9 @@ Petunjuk ini disusun untuk lingkungan **Linux** (dapat diadaptasi untuk Windows 
    - Pada form input paket loket: jika API mati atau kota tidak dikenal, muncul dropdown pilihan zona manual (Zona 1, 2, atau 3) dan paket ditandai `zona_manual = true`.
    - Pada fitur impor CSV: jika API Pusat Wilayah mati atau terdapat kota-kota tujuan yang belum dikenal, sistem tidak menyamakan seluruh kota ke satu zona global, melainkan memunculkan daftar kota-kota yang belum diketahui tersebut dan memberikan dropdown pemilihan zona secara mandiri **per kota tujuan**. Berkas CSV tersimpan sementara sehingga admin tidak perlu mengunggah ulang berkas. Masing-masing paket akan diimpor sesuai zona kota yang dipilih dan ditandai `zona_manual = true`.
 
+5. **Mekanisme Reset Password Email Lokal (O5)**:
+  - Menggunakan kode OTP 6 digit yang disimpan pada tabel `password_reset_tokens` (berlaku 15 menit) dan dikirim melalui SMTP lokal ke **Mailpit**, sehingga mudah diverifikasi langsung di APK tanpa bergantung pada layanan email eksternal.
+
 ---
 
 ## 8. Lembar Self-Check (14 Butir Wajib Penerimaan)
@@ -170,17 +202,29 @@ Petunjuk ini disusun untuk lingkungan **Linux** (dapat diadaptasi untuk Windows 
 | **9** | Laporan pengiriman dan pendapatan per zona per periode (menurut tanggal masuk); hak akses: tarif hanya bisa diubah Manajer, laporan hanya Manajer, data pelanggan dan kurir hanya diubah Admin | **Ya** | Login Manajer -> buka `/manajer/laporan`, filter tanggal, cek rekap status dan omzet per zona. Coba buka `/manajer/tarif` dengan akun Admin -> Ditolak (403 Forbidden). Coba ubah kurir dengan Manajer -> Ditolak. |
 | **10** | Data awal CSV diimpor: resi ganda menjadi satu, paket tanpa berat bertanda "perlu verifikasi", telepon dirapikan | **Ya** | Impor berkas CSV di `/admin/impor`. Resi ganda terdeteksi dan dilewati; paket tanpa berat ditandai "perlu verifikasi"; nomor HP dengan format `+62` atau spasi dinormalisasi menjadi `08...`. |
 | **11** | Integrasi Pusat Wilayah (dengan API key), fallback zona manual bila layanan mati atau kota tidak dikenal | **Ya** | Matikan service wilayah atau ubah `WILAYAH_SERVICE_URL` ke port salah di `.env`. Input paket atau impor CSV -> Form otomatis menampilkan dropdown pilihan zona manual dan paket ditandai `zona_manual`. |
-| **12** | Akun kurir lengkap: dibuat Admin, login dengan kode kurir (KUR-01 dst.), password minimal 8 karakter, wajib ganti password saat login pertama, ganti password, lupa password direset Admin, logout | **Ya** | Admin membuat kurir baru. Kurir login via web dengan kode `KUR-XX` -> Diarahkan langsung ke halaman ganti password bawaan sebelum dapat mengakses menu tugas. Admin dapat mereset password kurir. |
-| **13** | Kurir melihat paket berstatus Dikirim yang ditugaskan kepadanya dan mengubahnya menjadi Terkirim atau Gagal Kirim dengan catatan; paket kurir lain tidak bisa dibuka atau diubah | **Ya** | Login kurir `KUR-01`, buka `/tugas-saya`. Hanya paket miliknya yang tampil. Ubah status jadi Gagal Kirim (wajib isi alasan). Coba akses URL paket milik kurir lain (`/tugas-saya/{id_lain}`) -> Ditolak (404/403). |
-| **14** | Kurir melihat paket COD berstatus Terkirim yang diantarnya dan total nilai COD yang belum disetor | **Ya** | Login kurir, buka menu `/cod-saya`. Ditampilkan daftar paket COD Terkirim yang diantarkannya beserta kalkulasi total uang COD yang belum disetor dan sudah disetor ke kantor. |
+| **12** | Akun kurir lengkap (APK): dibuat Admin, login dengan kode kurir (KUR-01 dst.), password minimal 8 karakter, wajib ganti password saat login pertama, ganti password, lupa password direset Admin (wajib ganti saat login berikutnya), logout | **Ya** | Admin membuat kurir baru. Kurir login di APK dengan kode `KUR-XX` dan password sementara -> Diarahkan langsung ke layar ganti password sebelum dapat membuka daftar tugas. Admin dapat mereset password kurir. |
+| **13** | Kurir (APK) melihat paket berstatus Dikirim yang ditugaskan kepadanya dan mengubahnya menjadi Terkirim atau Gagal Kirim dengan catatan; paket kurir lain tidak bisa dibuka atau diubah | **Ya** | Login kurir `KUR-01` di APK -> Hanya paket miliknya yang tampil. Ubah status jadi `Terkirim` atau `Gagal Kirim` (wajib isi alasan). Akses endpoint `/api/tugas-saya/{id_milik_kurir_lain}` -> Ditolak (`404`). |
+| **14** | Kurir (APK) melihat paket COD berstatus Terkirim yang diantarnya dan total nilai COD yang belum disetor | **Ya** | Buka tab **COD Saya** di APK kurir -> Ditampilkan daftar paket COD `Terkirim` yang diantarkannya beserta total uang COD yang belum disetor dan sudah disetor. |
+
+### Fitur Opsional (Nilai Tambah)
+
+| No | Fitur Opsional | Dikerjakan (Ya/Tidak) | Langkah Uji Singkat |
+|:--:|---|:---:|---|
+| **O1** | Berat volumetrik panjang × lebar × tinggi (cm) ÷ 6000, dipakai bila lebih besar dari berat aktual | **Ya** | Isi dimensi P, L, T pada `/paket/create`; sistem otomatis memakai nilai terbesar antara berat aktual dan volumetrik sebagai `berat_tagih`. |
+| **O2** | Asuransi opsional sebesar 0,5% dari nilai barang | **Ya** | Centang asuransi dan isi nilai barang di form paket; premi 0,5% dihitung otomatis, tampil di struk, dan masuk laporan pendapatan Manajer. |
+| **O3** | Laporan performa kurir: persentase paket terkirim dan gagal | **Ya** | Buka `/manajer/laporan`; tampil rekap jumlah tugas, terkirim, gagal, serta persentase rasio keberhasilan tiap kurir. |
+| **O4** | Penanda paket tertahan lebih dari 3 hari di status Transit | **Ya** | Jalankan `DemoTransitTertahanSeeder`; paket berstatus `Transit` > 3 hari muncul dengan penanda merah `Tertahan > 3 Hari` di daftar paket & dashboard Admin. |
+| **O5** | Reset password lewat email menggunakan server email tiruan lokal (Mailpit) | **Ya** | Simpan email opsional kurir di tab Profil APK / form Admin, lalu klik *Lupa Password? Reset via Email* di layar login APK; kode OTP 6 digit masuk ke kotak masuk Mailpit (`http://127.0.0.1:8025`). |
 
 ---
 
 ## 9. Belum Selesai / Keterbatasan
 
-1. **Aplikasi Mobile Android (APK)**: Sesuai kesepakatan perubahan teknis, sistem tidak menyediakan file build `.apk` Android, dan semua butir nya dikerjakan merupakan website.
-2. **Fitur Tambahan Opsional (O1 sampai. O5)**: Fitur nilai tambah (perhitungan volumetrik, premi asuransi 0.5%, laporan performa rasio kurir, penanda paket tertahan 3 hari transit, dan reset password via email) tidak dibuat.
-3. **Penyimpanan Berkas CSV**: Berkas CSV dibaca baris per baris (*stream* via `fgetcsv`) untuk disimpan ke database. Berkas unggahan hanya disimpan sementara di `storage/app/temp_impor/{session_id}` selama proses verifikasi zona manual berlangsung, dan otomatis dihapus permanen (`File::deleteDirectory`) setelah impor selesai atau dibatalkan.
+1. **Catatan Kronologi Pengerjaan (Sebelum Kulminasi Sesi 1 dan setelah Kulminasi):**
+   - **Sebelum Kulminasi Sesi 1 (23 November 2026, commit `f395086` — ditandai pada branch `sebelum-kulminasi-23-nov-2026` dan tag `v1.0-kulminasi-23-nov-2026`):** Merupakan titik akhir pengerjaan aplikasi web utama sebelum kulminasi sesi 1.
+   - **Pengerjaan lanjut (24 November 2026, mulai commit `3ddc028` hingga terbaru pada branch `main`):** Melengkapi fitur opsional (O1–O5), membangun REST API Laravel Sanctum, menyiapkan Mailpit, serta membuat aplikasi mobile Android Flutter beserta berkas rilis di folder `/apk` agar seluruh spesifikasi kebutuhan klien terpenuhi. Seluruh riwayat commit dibiarkan asli sesuai waktu pengerjaan sebagai bentuk transparansi.
+2. **Penyimpanan Berkas CSV**: Berkas CSV dibaca baris per baris (*stream* via `fgetcsv`) untuk disimpan ke database. Berkas unggahan hanya disimpan sementara di `storage/app/temp_impor/{session_id}` selama proses verifikasi zona manual berlangsung, dan otomatis dihapus permanen (`File::deleteDirectory`) setelah impor selesai atau dibatalkan.
+3. **Alamat Server APK pada Perangkat Fisik**: Build APK bawaan di folder `/apk` dikonfigurasi menggunakan `10.0.2.2` untuk Android Emulator; untuk pengujian di HP fisik diperlukan penyesuaian IP lokal server pada `api_service.dart` dan build ulang APK.
 
 ---
 
@@ -192,6 +236,9 @@ Sebagai sumber utama yang untuk pencarian cara penggunaan framework dan pencaria
 ### Dokumentasi Resmi Tailwind CSS
 
 Sebagai sumber utama untuk pencarian cara penggunaan dan pencarian syntax
+
+### Dokumentasi Resmi Flutter & Dart
+Sebagai sumber utama untuk pembuatan antarmuka mobile Android, navigasi layar, dan koneksi REST API menggunakan `http` serta `shared_preferences`.
 
 ### Claude
 Sebagai asisten yang membantu memahami lebih dalam logika bisnis dan perancangan alur sesuai butir soal
@@ -212,3 +259,5 @@ Sebagai asisten untuk membantu hal hal yang lebih ringan pencarian syntax
 5. Penambahan pembersih kota, kab atau kabupaten di service WilayahClient menggunakan trim
 
 6. Membantu nemerjemahkan kebutuhan menjadi code yang benar benar belum dipahami dan dipelajari
+
+7. Membantu membangun widget untuk pembuatan antarmuka mobile Android, manajemen state lokal, dan koneksi REST API menggunakan http serta shared_preferences.
